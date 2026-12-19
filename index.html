@@ -734,7 +734,7 @@ document.addEventListener("click", async ev=>{
   const t=ev.target.closest("[data-act],nav button[data-v],#home,#langbtn"); if(!t) return;
   if(t.id==="home"){ ev.preventDefault(); return go("book"); }
   if(t.id==="langbtn"){ lang=lang==="zh"?"en":"zh"; try{localStorage.setItem("m14b_lang",lang)}catch(e){} document.documentElement.lang=lang; return render(); }
-  if(!t.dataset.act) return go(t.dataset.v);
+  if(!t.dataset.act){ if(t.dataset.v==="mine"){ custMode="login"; custMsg=""; } return go(t.dataset.v); }
   const a=t.dataset.act, v=t.dataset.v;
   switch(a){
     case "svc": F.service=v; if(v==="guard"){F.model=null; if(F.guards<1)F.guards=1;} F.hours=Math.max(F.hours,minH()); return render();
