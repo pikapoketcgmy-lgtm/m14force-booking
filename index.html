@@ -143,7 +143,7 @@ const PURPOSES = {
 
 /* ===== State ===== */
 let lang = (()=>{ try{ return localStorage.getItem("m14b_lang")||"zh"; }catch(e){ return "zh"; } })();
-let models = [], S = null, view = "book";
+let models = [], S = null, staffMode = /^#(admin|staff)$/i.test(location.hash), view = staffMode ? "admin" : "book";
 const L = (zh,en) => lang==="zh" ? zh : en;
 const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = n => "RM "+Number(n||0).toLocaleString("en-MY",{maximumFractionDigits:2});
@@ -200,7 +200,7 @@ async function loadPublic(){
 function go(v){ view=v; render(); window.scrollTo(0,0); }
 function render(){
   $("banner").style.display = "none";
-  document.querySelectorAll("nav button[data-v]").forEach(b=>{ b.classList.toggle("on",b.dataset.v===view); b.textContent={book:L("预订","Book"),mine:L("我的预订","My booking"),admin:L("管理","Admin")}[b.dataset.v]; });
+  document.querySelectorAll("nav button[data-v]").forEach(b=>{ b.classList.toggle("on",b.dataset.v===view); if(b.dataset.v==="admin") b.style.display=staffMode?"":"none"; b.textContent={book:L("预订","Book"),mine:L("我的预订","My booking"),admin:L("管理","Admin")}[b.dataset.v]; });
   $("langbtn").textContent = lang==="zh"?"EN":"中文";
   $("foot").innerHTML = `<b>M14 Force Sdn Bhd</b> · ${L("保镖与豪华车服务 · 马来西亚","Bodyguard & luxury car services · Malaysia")}<br>SSM: <i>${L("待填写","to be added")}</i>${csNums().length?`<br>${L("客服","Customer service")}: ${csNums().map(n=>`<a href="https://wa.me/${n}" target="_blank" rel="noopener">+${n}</a>`).join(" · ")}`:""}`;
   document.title = "M14 Force "+L("预订","Booking");
@@ -595,7 +595,7 @@ function aStaff(){
    <label class="f" style="margin-top:10px">${L("密码（最少 6 个字，之后亲自告诉客服）","Password (at least 6 characters, tell them yourself)")}</label><input id="spw" type="password" autocomplete="new-password">
    <button class="btn" style="margin-top:12px">${L("新增","Add")}</button></form>
    <div class="err" id="serr">${esc(staffMsg)}</div>
-   <p class="note" style="margin-top:12px">${L("客服在这个网页按「管理」，用手机号码和密码登入。","Customer service open this site, tap Admin and sign in with the phone number and password.")}</p></div>`;
+   <p class="note" style="margin-top:12px">${L("客服登入网址（顾客看不到「管理」按钮，只有用这个网址才会出现）：","Customer service sign in at this link (customers don't see the Admin button; it only shows with this link):")}<br><b>${esc(location.origin+location.pathname+"#admin")}</b></p></div>`;
 }
 function staffPwDlg(id,name){
   $("modal").innerHTML=`<div class="modal"><div class="box"><p style="margin-top:0">${L("给 ","New password for ")}${esc(name)}${L(" 设新密码","")}</p>
@@ -694,6 +694,7 @@ document.addEventListener("submit", async ev=>{
   await checkAdmin(); render();
 });
 
+window.addEventListener("hashchange",()=>{ if(/^#(admin|staff)$/i.test(location.hash)){ staffMode=true; go("admin"); } });
 /* ===== Start ===== */
 document.documentElement.lang=lang;
 render();
