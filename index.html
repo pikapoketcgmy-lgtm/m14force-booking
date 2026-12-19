@@ -138,7 +138,7 @@ const sb = supabase.createClient(SB_URL, SB_KEY, {auth:{storageKey:"m14-booking-
 
 const PURPOSES = {
   airport:["机场接送","Airport transfer"], business:["商务 / 贵宾接待","Business / VIP"], wedding:["婚礼","Wedding"],
-  event:["活动 / 晚宴","Event / dinner"], tour:["观光 / 行程","Sightseeing / trip"], protection:["私人保护","Personal protection"], other:["其他","Other"]
+  event:["活动 / 晚宴","Event / dinner"], tour:["观光 / 行程","Sightseeing / trip"], protection:["保镖随行","Bodyguard"], other:["其他","Other"]
 };
 
 /* ===== State ===== */
@@ -202,7 +202,7 @@ function render(){
   $("banner").style.display = "none";
   document.querySelectorAll("nav button[data-v]").forEach(b=>{ b.classList.toggle("on",b.dataset.v===view); b.textContent={book:L("预订","Book"),mine:L("我的预订","My booking"),admin:L("管理","Admin")}[b.dataset.v]; });
   $("langbtn").textContent = lang==="zh"?"EN":"中文";
-  $("foot").innerHTML = `<b>M14 Force Sdn Bhd</b> · ${L("保镖与豪华车服务 · 马来西亚","Close protection & luxury car services · Malaysia")}<br>SSM: <i>${L("待填写","to be added")}</i>${csNums().length?`<br>${L("客服","Customer service")}: ${csNums().map(n=>`<a href="https://wa.me/${n}" target="_blank" rel="noopener">+${n}</a>`).join(" · ")}`:""}`;
+  $("foot").innerHTML = `<b>M14 Force Sdn Bhd</b> · ${L("保镖与豪华车服务 · 马来西亚","Bodyguard & luxury car services · Malaysia")}<br>SSM: <i>${L("待填写","to be added")}</i>${csNums().length?`<br>${L("客服","Customer service")}: ${csNums().map(n=>`<a href="https://wa.me/${n}" target="_blank" rel="noopener">+${n}</a>`).join(" · ")}`:""}`;
   document.title = "M14 Force "+L("预订","Booking");
   const app=$("app");
   if(!S){ app.innerHTML=`<div class="loading">${L("载入中…","Loading…")}</div>`; return; }
@@ -238,7 +238,7 @@ function stepService(){
     <div class="t">${L("豪华车包车","Luxury car charter")}</div><div class="s">${L(`Alphard / Vellfire 附专业司机，按小时计，最少 ${S.car_min_hours} 小时。可加保镖。`,`Alphard / Vellfire with professional driver, by the hour, minimum ${S.car_min_hours} hours. Bodyguards can be added.`)}</div>
     <div class="p">${L("从","From")} ${money(minRate)} <small>/ ${L("小时","hour")}</small></div></div></button>
    <button class="opt ${F.service==="guard"?"sel":""}" data-act="svc" data-v="guard">${pics(S.guard_photos,L("保镖","Bodyguard"))}<div class="in">
-    <div class="t">${L("保镖服务","Close protection")}</div><div class="s">${L("贴身保护，适合商务行程、活动和贵宾接待。","Personal protection for business trips, events and VIP guests.")}</div>
+    <div class="t">${L("保镖服务","Bodyguard service")}</div><div class="s">${L("专业保镖随行，适合商务行程、活动和贵宾接待。","Professional bodyguards for business trips, events and VIP guests.")}</div>
     <div class="p">${money(S.guard_shift)} <small>/ ${L(`人 / ${S.guard_shift_hours} 小时，加时每小时 ${money(S.guard_ot)}`,`person / ${S.guard_shift_hours}h, ${money(S.guard_ot)} per extra hour`)}</small></div></div></button>
   </div><div class="actions"><span></span><button class="btn" data-act="to2">${L("下一步","Next")}</button></div></div>`;
 }
@@ -304,7 +304,7 @@ function toReview(){
 }
 function summary(b){
   return `<dl class="sum">
-   <dt>${L("服务","Service")}</dt><dd>${b.service==="car"?L("豪华车包车","Luxury car charter"):L("保镖服务","Close protection")}</dd>
+   <dt>${L("服务","Service")}</dt><dd>${b.service==="car"?L("豪华车包车","Luxury car charter"):L("保镖服务","Bodyguard service")}</dd>
    <dt>${L("用途","Purpose")}</dt><dd>${esc(purposeName(b.purpose))}${b.purpose_note?" · "+esc(b.purpose_note):""}</dd>
    ${b.model?`<dt>${L("车型","Car")}</dt><dd>${esc(modelName(b.model))}</dd>`:""}
    ${b.guards>0?`<dt>${L("保镖","Bodyguards")}</dt><dd>${b.guards}</dd>`:""}
@@ -453,7 +453,7 @@ function bkCard(b){
    <div class="meta">${fmt(s)} – ${hhmm(e)} · ${b.hours}${L("小时","h")}</div></div>
    <div style="text-align:right"><span class="st ${b.status}">${statusLabel(b.status)}</span><div class="meta">${money(b.price)}${Number(b.paid_amount)?` · ${L("已收","received")}`:""}</div></div></div>
    <div class="meta">${L("用途：","Purpose: ")}<b>${esc(purposeName(b.purpose))}</b>${b.purpose_note?" · "+esc(b.purpose_note):""}</div>
-   <div class="meta">${b.service==="car"?`${L("车：","Car: ")}${esc(modelName(b.model))}${car?` → <b>${esc(car.name)}${car.plate?" ("+esc(car.plate)+")":""}</b>`:""}`:L("保镖服务","Close protection")}${b.guards>0?` · ${L("保镖","Bodyguards")} <b>${b.guards}</b>`:""}${b.pax?` · ${b.pax} ${L("位乘客","pax")}`:""}</div>
+   <div class="meta">${b.service==="car"?`${L("车：","Car: ")}${esc(modelName(b.model))}${car?` → <b>${esc(car.name)}${car.plate?" ("+esc(car.plate)+")":""}</b>`:""}`:L("保镖服务","Bodyguard service")}${b.guards>0?` · ${L("保镖","Bodyguards")} <b>${b.guards}</b>`:""}${b.pax?` · ${b.pax} ${L("位乘客","pax")}`:""}</div>
    <div class="meta">${L("地点：","Where: ")}${esc(b.pickup)}${b.destination?" → "+esc(b.destination):""}</div>
    ${b.notes?`<div class="meta">${L("备注：","Notes: ")}${esc(b.notes)}</div>`:""}
    <div class="meta">${L("电话：","Phone: ")}${esc(b.phone)}${wa?` · <a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:""}${b.email?" · "+esc(b.email):""}</div>
@@ -517,7 +517,7 @@ function aPhotos(){
    <label class="btn ghost sm" style="display:inline-flex;align-items:center;margin-top:10px;cursor:pointer">${L("上传照片","Upload photos")}<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-upload="${esc(key)}" style="display:none"></label></div>`;
   return `<p class="note">${L("每张照片最大 5MB（JPG、PNG、WebP）。第一张会显示在预订页面上，客户可以左右滑看其他照片。","Up to 5 MB each (JPG, PNG, WebP). The first one shows on the booking page; customers can swipe for the rest.")}</p>
    <div class="err" id="uerr"></div>
-   ${models.map(m=>block(L(m.name_zh,m.name_en),m.photos,"m:"+m.code)).join("")}${block(L("保镖服务","Close protection"),S.guard_photos,"guard")}${block(L("DuitNow QR（只放一张）","DuitNow QR (one image)"),S.duitnow_qr?[S.duitnow_qr]:[],"qr")}`;
+   ${models.map(m=>block(L(m.name_zh,m.name_en),m.photos,"m:"+m.code)).join("")}${block(L("保镖服务","Bodyguard service"),S.guard_photos,"guard")}${block(L("DuitNow QR（只放一张）","DuitNow QR (one image)"),S.duitnow_qr?[S.duitnow_qr]:[],"qr")}`;
 }
 async function uploadPics(key, files){
   const paths=[]; $("uerr").textContent=L("上传中…","Uploading…");
