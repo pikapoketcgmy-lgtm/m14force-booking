@@ -238,7 +238,7 @@ function viewBook(){
 }
 function stepService(){
   const minRate=Math.min(...models.map(m=>Number(m.rate_hour)));
-  const carPics=models.flatMap(m=>m.photos||[]);
+  const carPics=[...new Set(models.flatMap(m=>m.photos||[]))];
   return `<div class="card"><h2>${L("您需要什么服务？","What do you need?")}</h2><div class="grid g2">
    <button class="opt ${F.service==="car"?"sel":""}" data-act="svc" data-v="car">${pics(carPics,L("豪华车","Luxury car"))}<div class="in">
     <div class="t">${L("豪华车包车","Luxury car charter")}</div><div class="s">${L(`Alphard / Vellfire 附专业司机，按小时计，最少 ${S.car_min_hours} 小时。可加保镖。`,`Alphard / Vellfire with professional driver, by the hour, minimum ${S.car_min_hours} hours. Bodyguards can be added.`)}</div>
