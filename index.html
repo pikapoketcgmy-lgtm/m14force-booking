@@ -403,7 +403,9 @@ const normPhone=p=>{let d=String(p||"").replace(/\D/g,""); if(d.startsWith("0"))
 async function checkAdmin(){
   const {data:{session}}=await sb.auth.getSession();
   if(!session){ admin={ok:false,checked:true}; return; }
-  const {data}=await sb.rpc("is_admin"); admin={ok:!!data,checked:true,signedIn:true};
+  const [a,st]=await Promise.all([sb.rpc("is_admin"),sb.rpc("bk_is_staff")]);
+  admin={ok:!!st.data||!!a.data,isAdmin:!!a.data,checked:true,signedIn:true};
+  if(!admin.isAdmin&&!["bookings","schedule"].includes(atab)) atab="bookings";
   if(admin.ok) await loadAdmin();
 }
 async function loadAdmin(){
@@ -414,16 +416,17 @@ async function loadAdmin(){
 }
 function viewAdmin(){
   if(!admin.checked){ checkAdmin().then(render); return `<div class="loading">${L("载入中…","Loading…")}</div>`; }
-  if(!admin.ok) return `<div class="wrap" style="padding-top:26px"><div class="card" style="max-width:440px"><h2>${L("管理员登入","Admin sign in")}</h2>
-   ${admin.signedIn?`<p class="note">${L("这个账号不是管理员。","This account is not an admin.")}</p><button class="btn ghost" data-act="logout">${L("登出","Sign out")}</button>`:`
-   <p class="note">${L("用您打卡系统的管理员手机号码和密码登入。","Use your admin phone number and password from the clock-in system.")}</p>
+  if(!admin.ok) return `<div class="wrap" style="padding-top:26px"><div class="card" style="max-width:440px"><h2>${L("管理员 / 客服登入","Admin / customer service sign in")}</h2>
+   ${admin.signedIn?`<p class="note">${L("这个账号不是管理员或客服。","This account is not an admin or customer service account.")}</p><button class="btn ghost" data-act="logout">${L("登出","Sign out")}</button>`:`
+   <p class="note">${L("管理员用打卡系统的手机号码和密码。客服用管理员替他们开的帐号。","Admins use their clock-in phone number and password. Customer service use the account the admin made for them.")}</p>
    <form id="loginf"><label class="f">${L("手机号码","Phone number")}</label><input id="lph" type="tel" autocomplete="username">
    <label class="f" style="margin-top:10px">${L("密码","Password")}</label><input id="lpw" type="password" autocomplete="current-password">
    <div class="err" id="lerr"></div><button class="btn" style="margin-top:12px;width:100%">${L("登入","Sign in")}</button></form>`}</div></div>`;
-  const tabs=[["bookings",L("预订","Bookings")],["schedule",L("车辆排班","Car schedule")],["fleet",L("车辆","Fleet")],["prices",L("价格设置","Prices")],["photos",L("照片","Photos")],["notify",L("Telegram 通知","Telegram alerts")]];
+  if(!admin.isAdmin&&!["bookings","schedule"].includes(atab)) atab="bookings";
+  const tabs=[["bookings",L("预订","Bookings")],["schedule",L("车辆排班","Car schedule")],["fleet",L("车辆","Fleet")],["prices",L("价格设置","Prices")],["photos",L("照片","Photos")],["notify",L("Telegram 通知","Telegram alerts")],["staff",L("客服帐号","CS accounts")]].filter(([k])=>admin.isAdmin||k==="bookings"||k==="schedule");
   return `<div class="wrap"><div class="tabs">${tabs.map(([k,t])=>`<button class="${atab===k?"on":""}" data-act="atab" data-v="${k}">${t}</button>`).join("")}
    <button style="margin-left:auto" data-act="reload">${L("刷新","Refresh")}</button><button data-act="logout">${L("登出","Sign out")}</button></div>
-   ${atab==="bookings"?aBookings():atab==="schedule"?aSchedule():atab==="fleet"?aFleet():atab==="prices"?aPrices():atab==="photos"?aPhotos():aNotify()}</div>`;
+   ${atab==="bookings"?aBookings():atab==="schedule"?aSchedule():atab==="fleet"?aFleet():atab==="prices"?aPrices():atab==="photos"?aPhotos():atab==="staff"?aStaff():aNotify()}</div>`;
 }
 function aBookings(){
   const now=Date.now(), t=todayStr(); const k={check:0,pend:0,today:0,rev:0};
@@ -568,6 +571,38 @@ async function tgFind(){
   tgMsg=L("Telegram 没有回应，请再试一次。","Telegram didn't answer. Please try again."); render();
 }
 
+/* ===== Customer service accounts (admin only) ===== */
+let staff=null, staffMsg="";
+async function staffCall(body){
+  const {data,error}=await sb.functions.invoke("booking-staff",{body});
+  if(error){ let d=null; try{ d=await error.context.json(); }catch(e){} return {error:d?.error||"server"}; }
+  return data||{};
+}
+const staffErr=e=>({exists:L("这个手机号码已经有帐号了（可能是打卡系统的帐号）。请用另一个号码。","This phone number already has an account (maybe in the clock-in system). Please use another number."),
+  phone:L("请填写正确的手机号码。","Please enter a valid phone number."),name:L("请填写名字。","Please enter a name."),
+  password:L("密码最少 6 个字。","Password needs at least 6 characters."),forbidden:L("只有管理员可以管理客服帐号。","Only an admin can manage customer service accounts.")})[e]||L("出错了，请再试一次。","Something went wrong. Please try again.")+" ("+e+")";
+async function loadStaff(){ const r=await staffCall({action:"list"}); staff=r.error?[]:r.staff; if(r.error) staffMsg=staffErr(r.error); render(); }
+function aStaff(){
+  if(!staff){ loadStaff(); return `<div class="loading">${L("载入中…","Loading…")}</div>`; }
+  return `<div class="card"><h2>${L("客服帐号","Customer service accounts")}</h2>
+   <p class="note">${L("客服只能看预订、看付款单、确认收款、取消、换车和看车辆排班。他们看不到打卡、薪水资料，也不能改价格、银行户口或 Telegram。","Customer service can only see bookings and receipts, confirm payment, cancel, change car and see the car schedule. They can't see clock-in or pay data, or change prices, bank details or Telegram.")}</p>
+   ${staff.length?staff.map(s=>`<div class="row" style="margin-top:8px;justify-content:space-between"><span><b>${esc(s.name)}</b> <span class="note">· ${esc(s.phone)}</span></span>
+     <span class="row"><button class="btn ghost sm" data-act="staffpw" data-id="${esc(s.user_id)}" data-name="${esc(s.name)}">${L("改密码","New password")}</button>
+     <button class="btn bad sm" data-act="staffrm" data-id="${esc(s.user_id)}" data-name="${esc(s.name)}">${L("删除","Remove")}</button></span></div>`).join(""):`<p class="note">${L("还没有客服帐号。","No customer service accounts yet.")}</p>`}
+   <h3>${L("新增客服","Add customer service")}</h3>
+   <form id="staffaddf"><label class="f">${L("名字","Name")}</label><input id="sname" maxlength="60" autocomplete="off">
+   <label class="f" style="margin-top:10px">${L("手机号码（登入用）","Phone number (to sign in)")}</label><input id="sphone" type="tel" autocomplete="off">
+   <label class="f" style="margin-top:10px">${L("密码（最少 6 个字，之后亲自告诉客服）","Password (at least 6 characters, tell them yourself)")}</label><input id="spw" type="password" autocomplete="new-password">
+   <button class="btn" style="margin-top:12px">${L("新增","Add")}</button></form>
+   <div class="err" id="serr">${esc(staffMsg)}</div>
+   <p class="note" style="margin-top:12px">${L("客服在这个网页按「管理」，用手机号码和密码登入。","Customer service open this site, tap Admin and sign in with the phone number and password.")}</p></div>`;
+}
+function staffPwDlg(id,name){
+  $("modal").innerHTML=`<div class="modal"><div class="box"><p style="margin-top:0">${L("给 ","New password for ")}${esc(name)}${L(" 设新密码","")}</p>
+   <form id="staffpwf" data-id="${esc(id)}"><input id="spw2" type="password" autocomplete="new-password"><div class="err" id="serr2"></div>
+   <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn ghost" data-act="close">${L("不要","Cancel")}</button><button class="btn">${L("保存","Save")}</button></div></form></div></div>`;
+}
+
 /* ===== Dialog ===== */
 let dlgCb=null;
 function dlg(msg,opts={}){ dlgCb=opts.onOk||null;
@@ -608,7 +643,7 @@ document.addEventListener("click", async ev=>{
     case "atab": atab=v; return render();
     case "afilter": afilter=v; return render();
     case "reload": await loadAdmin(); return render();
-    case "logout": await sb.auth.signOut(); admin={ok:false,checked:true}; return render();
+    case "logout": await sb.auth.signOut(); admin={ok:false,checked:true}; staff=null; tg=null; return render();
     case "st": return setStatus(t.dataset.id,v);
     case "receipt": { const b=A.bookings.find(x=>x.id===t.dataset.id); const w=window.open("","_blank");
       const {data,error}=await sb.storage.from(RECEIPTS).createSignedUrl(b.receipt_path,600); if(error){ if(w) w.close(); return dlg(errText(error)); }
@@ -620,6 +655,8 @@ document.addEventListener("click", async ev=>{
     case "tgfind": return tgFind();
     case "tguse": { const {error}=await sb.rpc("bk_admin_tg_set_chat",{p_chat_id:t.dataset.id,p_title:t.dataset.title}); tgMsg=error?errText(error):""; tgChats=null; return loadTg(); }
     case "tgoff": return dlg(L("关闭 Telegram 通知？","Turn off Telegram alerts?"),{ok:L("关闭","Turn off"),onOk:async()=>{ await sb.rpc("bk_admin_tg_disable"); await loadTg(); }});
+    case "staffpw": return staffPwDlg(t.dataset.id,t.dataset.name);
+    case "staffrm": return dlg(L(`删除客服帐号「${t.dataset.name}」？他就不能再登入。`,`Remove the account for ${t.dataset.name}? They won't be able to sign in.`),{ok:L("删除","Remove"),onOk:async()=>{ const r=await staffCall({action:"remove",id:t.dataset.id}); staffMsg=r.error?staffErr(r.error):""; staff=null; render(); }});
     case "delpic": { const key=t.dataset.key, i=+t.dataset.i; return dlg(L("删除这张照片？","Delete this photo?"),{ok:L("删除","Delete"),onOk:async()=>{ await savePics(key,cur=>cur.filter((_,j)=>j!==i)); render(); }}); }
   }
 });
@@ -641,6 +678,15 @@ document.addEventListener("change", async ev=>{
 document.addEventListener("submit", async ev=>{
   if(ev.target.id==="tgtokf"){ ev.preventDefault(); const v=$("tgtok").value.trim(); if(!v) return;
     const {error}=await sb.rpc("bk_admin_tg_set_token",{p_token:v}); tgMsg=error?(String(error.message).includes("format")?L("Token 格式不对。","That token doesn't look right."):errText(error)):L("已保存。下一步：把机器人拉进群组。","Saved. Next: add the bot to the group."); tgChats=null; return loadTg(); }
+  if(ev.target.id==="staffaddf"){ ev.preventDefault();
+    const name=$("sname").value.trim(), phone=normPhone($("sphone").value), pw=$("spw").value;
+    if(!name) return $("serr").textContent=staffErr("name"); if(!phone) return $("serr").textContent=staffErr("phone"); if(pw.length<6) return $("serr").textContent=staffErr("password");
+    $("serr").textContent=L("新增中…","Adding…");
+    const r=await staffCall({action:"create",name,phone,password:pw}); if(r.error) return $("serr").textContent=staffErr(r.error);
+    staffMsg=L(`已新增 ${name}。请亲自把手机号码和密码告诉他。`,`Added ${name}. Tell them the phone number and password yourself.`); staff=null; return render(); }
+  if(ev.target.id==="staffpwf"){ ev.preventDefault(); const pw=$("spw2").value; if(pw.length<6) return $("serr2").textContent=staffErr("password");
+    const r=await staffCall({action:"password",id:ev.target.dataset.id,password:pw}); if(r.error) return $("serr2").textContent=staffErr(r.error);
+    closeModal(); staffMsg=L("密码已改好。","Password changed."); return render(); }
   if(ev.target.id!=="loginf") return; ev.preventDefault();
   const p=normPhone($("lph").value); if(!p) return $("lerr").textContent=L("请填写正确的手机号码。","Please enter a valid phone number.");
   const {error}=await sb.auth.signInWithPassword({email:p+"@m14force.app",password:$("lpw").value});
