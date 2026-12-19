@@ -217,7 +217,8 @@ function render(){
 
 /* ===== Booking ===== */
 let F, step=1, avail={}, availKey="", done=null, holdRef=null, busy=false;
-function freshForm(){ return {service:"car",model:null,date:addDays(todayStr(),1),time:"10:00",hours:Math.max(4,S.car_min_hours),guards:0,purpose:null,purpose_note:"",pickup:"",dest:"",pax:2,notes:"",name:"",phone:"",email:""}; }
+function svcLabel(service,guards){ return service==="car"?(guards>0?L("豪华车包车 + 保镖服务","Luxury car + bodyguards"):L("豪华车包车","Luxury car charter")):L("保镖服务","Bodyguard service"); }
+function freshForm(){ return {wantCar:true,wantGuard:false,service:"car",model:null,date:addDays(todayStr(),1),time:"10:00",hours:Math.max(4,S.car_min_hours),guards:0,purpose:null,purpose_note:"",pickup:"",dest:"",pax:2,notes:"",name:"",phone:"",email:""}; }
 function minH(){ return F.service==="car"?S.car_min_hours:S.guard_min_hours; }
 function timeOpts(sel){ let o=""; for(let h=0;h<24;h++) for(const m of ["00","30"]){ const v=String(h).padStart(2,"0")+":"+m; o+=`<option ${v===sel?"selected":""}>${v}</option>`; } return o; }
 async function refreshAvail(){
@@ -239,13 +240,14 @@ function viewBook(){
 function stepService(){
   const minRate=Math.min(...models.map(m=>Number(m.rate_hour)));
   const carPics=[...new Set(models.flatMap(m=>m.photos||[]))];
-  return `<div class="card"><h2>${L("您需要什么服务？","What do you need?")}</h2><div class="grid g2">
-   <button class="opt ${F.service==="car"?"sel":""}" data-act="svc" data-v="car">${pics(carPics,L("豪华车","Luxury car"))}<div class="in">
+  return `<div class="card"><h2>${L("您需要什么服务？","What do you need?")}</h2>
+   <p class="note" style="margin-top:-6px">${L("可以只选一项，也可以两项都选（豪华车 + 保镖，一次预订、一次付款）。","Pick one, or both (luxury car + bodyguards in one booking and one payment).")}</p><div class="grid g2">
+   <button class="opt ${F.wantCar?"sel":""}" data-act="svc" data-v="car">${pics(carPics,L("豪华车","Luxury car"))}<div class="in">
     <div class="t">${L("豪华车包车","Luxury car charter")}</div><div class="s">${L(`Alphard / Vellfire 附专业司机，按小时计，最少 ${S.car_min_hours} 小时。可加保镖。`,`Alphard / Vellfire with professional driver, by the hour, minimum ${S.car_min_hours} hours. Bodyguards can be added.`)}</div>
-    <div class="p">${L("从","From")} ${money(minRate)} <small>/ ${L("小时","hour")}</small></div></div></button>
-   <button class="opt ${F.service==="guard"?"sel":""}" data-act="svc" data-v="guard">${pics(S.guard_photos,L("保镖","Bodyguard"))}<div class="in">
+    <div class="p">${L("从","From")} ${money(minRate)} <small>/ ${L("小时","hour")}</small></div>${F.wantCar?`<span class="tag ok">✓ ${L("已选","Selected")}</span>`:""}</div></button>
+   <button class="opt ${F.wantGuard?"sel":""}" data-act="svc" data-v="guard">${pics(S.guard_photos,L("保镖","Bodyguard"))}<div class="in">
     <div class="t">${L("保镖服务","Bodyguard service")}</div><div class="s">${L("专业保镖随行，适合商务行程、活动和贵宾接待。","Professional bodyguards for business trips, events and VIP guests.")}</div>
-    <div class="p">${money(S.guard_shift)} <small>/ ${L(`人 / ${S.guard_shift_hours} 小时，加时每小时 ${money(S.guard_ot)}`,`person / ${S.guard_shift_hours}h, ${money(S.guard_ot)} per extra hour`)}</small></div></div></button>
+    <div class="p">${money(S.guard_shift)} <small>/ ${L(`人 / ${S.guard_shift_hours} 小时，加时每小时 ${money(S.guard_ot)}`,`person / ${S.guard_shift_hours}h, ${money(S.guard_ot)} per extra hour`)}</small></div>${F.wantGuard?`<span class="tag ok">✓ ${L("已选","Selected")}</span>`:""}</div></button>
   </div><div class="actions"><span></span><button class="btn" data-act="to2">${L("下一步","Next")}</button></div></div>`;
 }
 function stepDetails(){
@@ -269,7 +271,7 @@ function stepDetails(){
    </div>
    <p class="note">${L("结束时间","Ends")}: ${fmt(e)}</p>
    ${cars}
-   <h3>${F.service==="car"?L("加保镖（人数，可选）","Add bodyguards (optional)"):L("保镖人数","Number of bodyguards")}</h3>
+   <h3>${F.service==="car"&&!F.wantGuard?L("加保镖（人数，可选）","Add bodyguards (optional)"):L("保镖人数","Number of bodyguards")}</h3>
    <div class="stepper"><button data-act="g-">−</button><span>${F.guards}</span><button data-act="g+">+</button></div>
    ${F.guards>0?`<p class="note">${L(`每位保镖 ${money(S.guard_shift)} 包 ${S.guard_shift_hours} 小时，超过的每小时加 ${money(S.guard_ot)}。`,`Each bodyguard is ${money(S.guard_shift)} for up to ${S.guard_shift_hours} hours, plus ${money(S.guard_ot)} per extra hour.`)}</p>`:""}
    <h3>${L("地点","Location")}</h3>
@@ -320,7 +322,7 @@ function toReview(){
 }
 function summary(b){
   return `<dl class="sum">
-   <dt>${L("服务","Service")}</dt><dd>${b.service==="car"?L("豪华车包车","Luxury car charter"):L("保镖服务","Bodyguard service")}</dd>
+   <dt>${L("服务","Service")}</dt><dd>${svcLabel(b.service,b.guards)}</dd>
    <dt>${L("用途","Purpose")}</dt><dd>${esc(purposeName(b.purpose))}${b.purpose_note?" · "+esc(b.purpose_note):""}</dd>
    ${b.model?`<dt>${L("车型","Car")}</dt><dd>${esc(modelName(b.model))}</dd>`:""}
    ${b.guards>0?`<dt>${L("保镖","Bodyguards")}</dt><dd>${b.guards}</dd>`:""}
@@ -737,15 +739,18 @@ document.addEventListener("click", async ev=>{
   if(!t.dataset.act){ if(t.dataset.v==="mine"){ custMode="login"; custMsg=""; } return go(t.dataset.v); }
   const a=t.dataset.act, v=t.dataset.v;
   switch(a){
-    case "svc": F.service=v; if(v==="guard"){F.model=null; if(F.guards<1)F.guards=1;} F.hours=Math.max(F.hours,minH()); return render();
+    case "svc": { const car=v==="car"?!F.wantCar:F.wantCar, guard=v==="guard"?!F.wantGuard:F.wantGuard;
+      if(!car&&!guard) return; F.wantCar=car; F.wantGuard=guard; F.service=car?"car":"guard";
+      if(!car) F.model=null; if(guard&&F.guards<1) F.guards=1; if(!guard) F.guards=0;
+      F.hours=Math.max(F.hours,minH()); availKey=""; return render(); }
     case "to2": step=2; return render();
     case "to1": readDetails(); step=1; return render();
     case "model": readDetails(); F.model=v; return render();
     case "purpose": readDetails(); F.purpose=v; return render();
     case "h-": readDetails(); F.hours=Math.max(minH(),F.hours-1); return render();
     case "h+": readDetails(); F.hours=Math.min(72,F.hours+1); return render();
-    case "g-": readDetails(); F.guards=Math.max(F.service==="guard"?1:0,F.guards-1); return render();
-    case "g+": readDetails(); F.guards=Math.min(20,F.guards+1); return render();
+    case "g-": readDetails(); F.guards=Math.max(F.wantGuard&&!F.wantCar?1:0,F.guards-1); if(F.wantCar) F.wantGuard=F.guards>0; return render();
+    case "g+": readDetails(); F.guards=Math.min(20,F.guards+1); F.wantGuard=true; return render();
     case "to3": return toContact();
     case "to2b": readContact(); step=2; return render();
     case "to4": return toReview();
