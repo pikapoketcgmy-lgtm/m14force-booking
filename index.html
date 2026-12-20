@@ -2,6 +2,8 @@
 <html lang="zh">
 <head>
 <meta charset="utf-8">
+<script>/* On m14force.com, the guard app (and the old installed clock-in app) opens the clock-in pages at /staff/ */
+try{ if(/(^|\.)m14force\.com$/.test(location.hostname) && (/M14ForceApp/.test(navigator.userAgent) || (window.matchMedia && matchMedia("(display-mode: standalone)").matches))) location.replace("/staff/"); }catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0d0f12">
@@ -232,7 +234,7 @@ function render(){
   $("banner").style.display = "none";
   document.querySelectorAll("nav button[data-v]").forEach(b=>{ b.classList.toggle("on",b.dataset.v===view); if(b.dataset.v==="admin") b.style.display=staffMode?"":"none"; b.textContent={book:L("预订","Book"),mine:L("我的预订","My booking"),admin:L("管理","Admin")}[b.dataset.v]; });
   $("langbtn").textContent = lang==="zh"?"EN":"中文";
-  $("foot").innerHTML = `<b>M14 Force Sdn Bhd</b> · ${L("保镖与豪华车服务 · 马来西亚","Bodyguard & luxury car services · Malaysia")}<br>SSM: ${S&&S.company_ssm?esc(S.company_ssm):`<i>${L("待填写","to be added")}</i>`}${csNums().length?`<br>${L("客服","Customer service")}: ${csNums().map(n=>`<a href="https://wa.me/${n}" target="_blank" rel="noopener">+${n}</a>`).join(" · ")}`:""}`;
+  $("foot").innerHTML = `<b>M14 Force Sdn Bhd</b> · ${L("保镖与豪华车服务 · 马来西亚","Bodyguard & luxury car services · Malaysia")}<br>SSM: ${S&&S.company_ssm?esc(S.company_ssm):`<i>${L("待填写","to be added")}</i>`}${csNums().length?`<br>${L("客服","Customer service")}: ${csNums().map(n=>`<a href="https://wa.me/${n}" target="_blank" rel="noopener">+${n}</a>`).join(" · ")}`:""}${/(^|\.)m14force\.com$/.test(location.hostname)?`<br><a href="/staff/">${L("员工打卡登录","Staff clock-in")}</a>`:""}`;
   document.title = "M14 Force "+L("预订","Booking");
   const app=$("app");
   if(!S){ app.innerHTML=`<div class="loading">${L("载入中…","Loading…")}</div>`; return; }
