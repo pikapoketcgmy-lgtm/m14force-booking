@@ -189,9 +189,10 @@ function helpBox(){
 }
 const gDay=a=>{ const v=a==="out"?S.guard_day_out:S.guard_day_kv; return v==null||v===""?null:Number(v); };
 const gNight=a=>{ const v=a==="out"?S.guard_night_out:S.guard_night_kv; return v==null||v===""?null:Number(v); };
-const gPlanOk=(pl,a)=>pl==="night"?gNight(a)!=null&&gDay(a)!=null:pl==="day"?gDay(a)!=null:true;
+const gRet=a=>{ const v=a==="out"?S.guard_return_out:S.guard_return_kv; return v==null||v===""?gDay(a):Number(v); };
+const gPlanOk=(pl,a)=>pl==="night"?gNight(a)!=null&&gRet(a)!=null:pl==="day"?gDay(a)!=null:true;
 const gPlanAny=pl=>gPlanOk(pl,"kv")||gPlanOk(pl,"out");
-function planLabel(b){ return b.plan==="night"||b.night?L("过夜 2 天（第1天过夜价 + 第2天包天价）","Overnight, 2 days (night rate + day rate)"):b.plan==="day"?`${L("包天","Day hire")} ${b.days} ${L("天","day(s)")}`:L("按小时","By the hour"); }
+function planLabel(b){ return b.plan==="night"||b.night?L("过夜 2 天（第1天过夜 + 第2天回程）","Overnight, 2 days (night + return day)"):b.plan==="day"?`${L("包天","Day hire")} ${b.days} ${L("天","day(s)")}`:L("按小时","By the hour"); }
 function guardEach(h){ return Number(S.guard_shift) + Math.max(0,h-S.guard_shift_hours)*Number(S.guard_ot); }
 const areaName=a=>a==="out"?L("出外坡","Outstation"):L("吉隆坡区","Klang Valley");
 const dayCap=a=>a==="out"?S.day_hours_out:S.day_hours_kv;
@@ -204,14 +205,14 @@ function priceOf(f){
     else { const full=Number(m.rate_hour)*f.hours, a=carHourly(m,f.hours,f.area); total+=a;
       lines.push([`${modelName(f.model)} · ${money(m.rate_hour)} × ${f.hours} ${L("小时","h")}${a<full?L("（已按较便宜的包天价计算）"," (charged at the cheaper day rate)"):""}`,a]); } }
   if(f.guards>0&&f.service==="guard"&&(f.plan==="day"||f.plan==="night")){
-    if(f.plan==="night"){ const n=gNight(f.area), d=gDay(f.area); if(n==null||d==null) return {lines,total:null};
-      const a=(n+d)*f.guards; total+=a; lines.push([`${L("保镖过夜","Bodyguard overnight")} × ${f.guards} · ${L("第1天过夜","night")} ${money(n)} + ${L("第2天包天","day 2")} ${money(d)} (${areaName(f.area)})`,a]); }
+    if(f.plan==="night"){ const n=gNight(f.area), d=gRet(f.area); if(n==null||d==null) return {lines,total:null};
+      const a=(n+d)*f.guards; total+=a; lines.push([`${L("保镖过夜","Bodyguard overnight")} × ${f.guards} · ${L("第1天过夜","night")} ${money(n)} + ${L("第2天回程","return day")} ${money(d)} (${areaName(f.area)})`,a]); }
     else { const d=gDay(f.area); if(d==null) return {lines,total:null};
-      const a=d*f.guards*f.days; total+=a; lines.push([`${L("保镖包天","Bodyguard day hire")} × ${f.guards} × ${f.days} ${L("天","day(s)")} · ${money(d)} (${areaName(f.area)})`,a]); }
+      const a=d*f.guards*f.days; total+=a; lines.push([`${L("保镖","Bodyguard")} × ${f.guards} × ${f.days} ${L("天","day(s)")} · ${money(d)} / ${S.guard_shift_hours}${L("小时","h")} (${areaName(f.area)})`,a]); }
     return {lines,total};
   }
   if(f.guards>0&&day&&gDay(f.area)!=null){ const d=gDay(f.area), a=d*f.guards*f.days; total+=a;
-    lines.push([`${L("保镖包天","Bodyguard day hire")} × ${f.guards} × ${f.days} ${L("天","day(s)")} · ${money(d)}`,a]); return {lines,total}; }
+    lines.push([`${L("保镖","Bodyguard")} × ${f.guards} × ${f.days} ${L("天","day(s)")} · ${money(d)} / ${S.guard_shift_hours}${L("小时","h")}`,a]); return {lines,total}; }
   const gh=day?dayCap(f.area):f.hours, gm=day?f.days:1;
   if(f.guards>0){ const ot=Math.max(0,gh-S.guard_shift_hours), a=guardEach(gh)*f.guards*gm; total+=a;
     lines.push([`${L("保镖","Bodyguard")} × ${f.guards}${day?` × ${f.days} ${L("天","day(s)")}`:""} · ${money(S.guard_shift)} / ${S.guard_shift_hours}${L("小时","h")}${ot?` + OT ${ot}${L("小时","h")} × ${money(S.guard_ot)}`:""}`,a]); }
@@ -270,18 +271,17 @@ function stepService(){
     <div class="p">${L("从","From")} ${money(minRate)} <small>/ ${L("小时","hour")}${minDay?` · ${L("包天","or")} ${money(minDay)} / ${L("天","day")}`:""}</small></div>${F.wantCar?`<span class="tag ok">✓ ${L("已选","Selected")}</span>`:""}</div></button>
    <button class="opt ${F.wantGuard?"sel":""}" data-act="svc" data-v="guard">${pics(S.guard_photos,L("保镖","Bodyguard"))}<div class="in">
     <div class="t">${L("保镖服务","Bodyguard service")}</div><div class="s">${L("专业保镖随行，适合商务行程、活动和贵宾接待。","Professional bodyguards for business trips, events and VIP guests.")}</div>
-    <div class="p">${money(S.guard_shift)} <small>/ ${L(`人 / ${S.guard_shift_hours} 小时，加时每小时 ${money(S.guard_ot)}`,`person / ${S.guard_shift_hours}h, ${money(S.guard_ot)} per extra hour`)}${gDay("kv")!=null?` · ${L("包天","or")} ${money(gDay("kv"))} / ${L("天","day")}`:""}</small></div>${F.wantGuard?`<span class="tag ok">✓ ${L("已选","Selected")}</span>`:""}</div></button>
+    <div class="p">${money(S.guard_shift)} <small>/ ${L(`人 / ${S.guard_shift_hours} 小时，加时每小时 ${money(S.guard_ot)}`,`person / ${S.guard_shift_hours}h, ${money(S.guard_ot)} per extra hour`)}${gNight("kv")!=null?` · ${L("过夜","overnight")} ${money(gNight("kv"))} + ${money(gRet("kv"))}`:""}</small></div>${F.wantGuard?`<span class="tag ok">✓ ${L("已选","Selected")}</span>`:""}</div></button>
   </div><div class="actions"><span></span><button class="btn" data-act="to2">${L("下一步","Next")}</button></div></div>`;
 }
 function guardPlans(){
-  const pl=F.plan, chip=(v,t)=>{ const ok=v==="hour"||gPlanAny(v); return `<button class="${pl===v?"sel":""}" data-act="plan" data-v="${v}" ${ok?"":"disabled"} ${ok?"":'style="opacity:.45"'}>${t}${ok?"":` · ${L("价格待定","price coming")}`}</button>`; };
-  const ok=gPlanOk(pl,F.area);
-  return `<h3>${L("计费方式","How to book")}</h3><div class="chips">${chip("hour",L("按小时","By the hour"))}${chip("day",L("包天","By the day"))}${chip("night",L("过夜","Overnight"))}</div>
-   ${pl!=="hour"?`<div class="chips" style="margin-top:8px"><button class="${F.area!=="out"?"sel":""}" data-act="area" data-v="kv">${L("吉隆坡区","Klang Valley")}</button><button class="${F.area==="out"?"sel":""}" data-act="area" data-v="out">${L("出坡 / 外坡","Outstation")}</button></div>`:""}
-   <p class="note">${pl==="hour"?L(`按小时：每位保镖 ${money(S.guard_shift)} 包 ${S.guard_shift_hours} 小时，超过的每小时 ${money(S.guard_ot)}。出坡请选“包天”或“过夜”。`,`By the hour: ${money(S.guard_shift)} per bodyguard for up to ${S.guard_shift_hours} hours, then ${money(S.guard_ot)} per extra hour. For outstation, choose day or overnight.`)
-     :!ok?`<span style="color:var(--warn)">${L("这个选项的价格还没设定，请联络客服。","The price for this option isn't set yet. Please contact customer service.")}</span>`
-     :pl==="night"?L(`过夜自动算 2 天：第1天过夜价 ${money(gNight(F.area))}，第2天包天价 ${money(gDay(F.area))}（每位保镖）。`,`Overnight counts as 2 days: night rate ${money(gNight(F.area))} for day 1, day rate ${money(gDay(F.area))} for day 2 (per bodyguard).`)
-     :L(`包天：每位保镖每天 ${money(gDay(F.area))}。`,`Day hire: ${money(gDay(F.area))} per bodyguard per day.`)}</p>`;
+  const pl=F.plan, chip=(v,t)=>{ const ok=gPlanAny(v); return `<button class="${pl===v?"sel":""}" data-act="plan" data-v="${v}" ${ok?"":"disabled"} ${ok?"":'style="opacity:.45"'}>${t}${ok?"":` · ${L("价格待定","price coming")}`}</button>`; };
+  const ok=gPlanOk(pl,F.area), otl=L(`超过的时间按保镖打卡算，每小时 ${money(S.guard_ot)}，事后收。`,`Time past that is counted from the bodyguard's clock-in at ${money(S.guard_ot)} an hour and collected afterwards.`);
+  return `<h3>${L("计费方式","How to book")}</h3><div class="chips">${chip("day",L(`按天（每天 ${S.guard_shift_hours} 小时）`,`By the day (${S.guard_shift_hours} h a day)`))}${chip("night",L("过夜","Overnight"))}</div>
+   <div class="chips" style="margin-top:8px"><button class="${F.area!=="out"?"sel":""}" data-act="area" data-v="kv">${L("吉隆坡区","Klang Valley")}</button><button class="${F.area==="out"?"sel":""}" data-act="area" data-v="out">${L("出坡 / 外坡","Outstation")}</button></div>
+   <p class="note">${!ok?`<span style="color:var(--warn)">${L("这个选项的价格还没设定，请联络客服。","The price for this option isn't set yet. Please contact customer service.")}</span>`
+     :pl==="night"?L(`过夜算 2 天，每位保镖：第1天过夜 ${money(gNight(F.area))}，第2天回程 ${money(gRet(F.area))}。头 24 小时加回程 ${S.guard_shift_hours} 小时包在里面，`,`Overnight counts as 2 days, per bodyguard: night ${money(gNight(F.area))}, return day ${money(gRet(F.area))}. That covers the first 24 hours plus ${S.guard_shift_hours} hours on the return day. `)+otl
+     :L(`每位保镖每天 ${money(gDay(F.area))}，包 ${S.guard_shift_hours} 小时。`,`${money(gDay(F.area))} per bodyguard per day, for up to ${S.guard_shift_hours} hours. `)+otl}</p>`;
 }
 function stepDetails(){
   const s=ms(F.date,F.time), e=s+F.hours*3600000;
@@ -677,8 +677,9 @@ function aPrices(){
      <div><label class="f">${esc(L(m.name_zh,m.name_en))} · ${L("包天","Day rate")} RM / ${L("天","day")}</label><input type="number" min="0" data-dayrate="${esc(m.code)}" value="${m.day_rate??""}"></div>`).join("")}
    ${[["car_min_hours",L("包车最少几小时","Car minimum hours")],["guard_shift",L("保镖每人一班 · RM","Bodyguard per person per shift · RM")],["guard_shift_hours",L("一班包几小时","Hours in one shift")],
       ["guard_ot",L("保镖加时 · RM / 人 / 小时","Bodyguard overtime · RM / person / hour")],["buffer_min",L("两个行程之间预留（分钟）","Gap between trips (minutes)")],["hold_min",L("未付款保留几分钟","Minutes to hold before payment")],["sst_pct",L("SST 税率 %","SST rate %")],["day_hours_kv",L("包天 · 吉隆坡区每天几小时","Day hire · Klang Valley hours a day")],["day_hours_out",L("包天 · 出外坡每天几小时","Day hire · outstation hours a day")],["ot_grace_min",L("保镖加班 · 几分钟内不算","Bodyguard OT · free minutes")],["ot_step_min",L("保镖加班 · 每几分钟算一次","Bodyguard OT · charged in steps of (minutes)")],
-      ["guard_day_kv",L("保镖包天 · 吉隆坡区 RM / 人 / 天（空白 = 不开放）","Bodyguard day · Klang Valley RM / person / day (blank = not offered)")],["guard_day_out",L("保镖包天 · 出坡 RM / 人 / 天","Bodyguard day · outstation RM / person / day")],
-      ["guard_night_kv",L("保镖过夜第1天 · 吉隆坡区 RM / 人","Bodyguard overnight, night 1 · Klang Valley RM / person")],["guard_night_out",L("保镖过夜第1天 · 出坡 RM / 人","Bodyguard overnight, night 1 · outstation RM / person")]]
+      ["guard_day_kv",L("保镖按天 · 吉隆坡区 RM / 人 / 天（空白 = 不开放）","Bodyguard per day · Klang Valley RM / person (blank = not offered)")],["guard_day_out",L("保镖按天 · 出坡 RM / 人 / 天","Bodyguard per day · outstation RM / person")],
+      ["guard_night_kv",L("保镖过夜第1天 · 吉隆坡区 RM / 人","Bodyguard overnight, night · Klang Valley RM / person")],["guard_night_out",L("保镖过夜第1天 · 出坡 RM / 人","Bodyguard overnight, night · outstation RM / person")],
+      ["guard_return_kv",L("保镖过夜第2天回程 · 吉隆坡区 RM / 人","Bodyguard overnight, return day · Klang Valley RM / person")],["guard_return_out",L("保镖过夜第2天回程 · 出坡 RM / 人","Bodyguard overnight, return day · outstation RM / person")]]
      .map(([k,t])=>`<div><label class="f">${t}</label><input type="number" min="0" data-set="${k}" value="${S[k]??""}"></div>`).join("")}
   </div>
   <h3>${L("收款户口（客户付款时会看到）","Bank account (shown to customers at payment)")}</h3>
@@ -836,7 +837,7 @@ document.addEventListener("click", async ev=>{
   switch(a){
     case "svc": { const car=v==="car"?!F.wantCar:F.wantCar, guard=v==="guard"?!F.wantGuard:F.wantGuard;
       if(!car&&!guard) return; F.wantCar=car; F.wantGuard=guard; F.service=car?"car":"guard";
-      if(!car){ F.model=null; if(F.plan==="day"&&!gPlanAny("day")){ F.plan="hour"; F.hours=Math.max(minH(),4); } }
+      if(!car){ F.model=null; if(F.plan==="hour"){ F.plan="day"; F.days=Math.max(1,F.days||1); F.hours=F.days*24; } }
       if(car&&F.plan==="night"){ F.plan="hour"; F.hours=Math.max(minH(),4); } if(guard&&F.guards<1) F.guards=1; if(!guard) F.guards=0;
       F.hours=Math.max(F.hours,minH()); availKey=""; return render(); }
     case "to2": step=2; return render();
@@ -914,7 +915,7 @@ document.addEventListener("change", async ev=>{
   if(t.dataset.csphones){ const arr=t.value.split(/[,\s/]+/).map(x=>x.replace(/\D/g,"")).filter(x=>x.length>=9&&x.length<=15);
     const {error}=await sb.from("bk_settings").update({cs_phones:arr,updated_at:new Date().toISOString()}).eq("id",1); if(error) $("perr2").textContent=errText(error); else { await loadPublic(); render(); } return; }
   if(t.dataset.settext){ const {error}=await sb.from("bk_settings").update({[t.dataset.settext]:t.value.trim()||null,updated_at:new Date().toISOString()}).eq("id",1); if(error) $("perr2").textContent=errText(error); else await loadPublic(); return; }
-  if(t.dataset.set){ const {error}=await sb.from("bk_settings").update({[t.dataset.set]:t.value.trim()===""&&/^guard_(day|night)_/.test(t.dataset.set)?null:+t.value,updated_at:new Date().toISOString()}).eq("id",1); if(error) $("perr2").textContent=errText(error); else await loadPublic(); return; }
+  if(t.dataset.set){ const {error}=await sb.from("bk_settings").update({[t.dataset.set]:t.value.trim()===""&&/^guard_(day|night|return)_/.test(t.dataset.set)?null:+t.value,updated_at:new Date().toISOString()}).eq("id",1); if(error) $("perr2").textContent=errText(error); else await loadPublic(); return; }
 });
 document.addEventListener("submit", async ev=>{
   if(ev.target.id==="gassignf"){ ev.preventDefault(); const f=ev.target, ids=[...f.querySelectorAll("input[type=checkbox]:checked")].map(x=>x.value);
