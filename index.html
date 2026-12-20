@@ -561,7 +561,6 @@ td small{color:#666}.r{text-align:right;white-space:nowrap}.sum td{border:0;padd
 <div class="h"><div class="co"><b>${e(c.name||"M14 FORCE SDN BHD")}</b>
 <div>SSM: ${c.ssm?e(c.ssm):'<span class="miss">（待填 to be added）</span>'}</div>
 <div>SST No.: ${c.sst_no?e(c.sst_no):'<span class="miss">（待填 to be added）</span>'}</div>
-${c.tin?`<div>TIN: ${e(c.tin)}</div>`:""}
 ${c.address?`<div>${e(c.address)}</div>`:""}</div>
 <div class="t"><h1>正式收据<br>OFFICIAL RECEIPT</h1><div>No. <b>${e(r.no)}</b></div><div>日期 Date: ${day(r.issued_at)}</div></div></div>
 <div class="g"><div><div class="l">收款自 RECEIVED FROM</div><b>${e(d.customer_name)}</b><div>${e(d.phone)}</div>${d.email?`<div>${e(d.email)}</div>`:""}</div>
@@ -740,7 +739,7 @@ function aPrices(){
      .map(([k,t,ph])=>`<div><label class="f">${t}</label><input data-settext="${k}" maxlength="120" value="${esc(S[k]||"")}" placeholder="${esc(ph)}"></div>`).join("")}</div>
   <p class="note">${L("DuitNow QR 可以在“照片”里上传。","You can upload a DuitNow QR under Photos.")}</p>
   <h3>${L("公司资料（印在正式收据上）","Company details (printed on official receipts)")}</h3>
-  <div class="grid g2">${[["company_name",L("公司名称","Company name"),"M14 FORCE SDN BHD"],["company_ssm",L("SSM 注册号码","SSM registration number"),""],["company_sst_no",L("SST 注册号码","SST registration number"),""],["company_tin",L("TIN 税号","TIN (tax number)"),""]]
+  <div class="grid g2">${[["company_name",L("公司名称","Company name"),"M14 FORCE SDN BHD"],["company_ssm",L("SSM 注册号码","SSM registration number"),""],["company_sst_no",L("SST 注册号码","SST registration number"),""]]
      .map(([k,t,ph])=>`<div><label class="f">${t}</label><input data-settext="${k}" maxlength="300" value="${esc(S[k]||"")}" placeholder="${esc(ph)}"></div>`).join("")}</div>
   <p class="note">${L("按“确认收款”时，系统会自动出一张正式收据；加班费按“已收”时也会另出一张。已出的收据不会因为之后改资料而变。","Pressing Payment received issues an official receipt automatically; marking OT collected issues another. Receipts already issued don't change if you edit these details later.")}</p>
   <h3>${L("客服号码（用逗号分开）","Customer service numbers (separate with commas)")}</h3>
