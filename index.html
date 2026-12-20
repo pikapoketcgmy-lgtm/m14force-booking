@@ -740,7 +740,7 @@ function aFleet(){
   <p class="note">${L("改动会自动保存。车辆停用（例如保养）后，客户就订不到这辆车。","Changes save automatically. When a car is out of service (e.g. maintenance), customers can't book it.")}</p></div>`;
 }
 function aPrices(){
-  return `<div class="card"><h2>${L("价格设置","Prices")}</h2><div class="grid g3">
+  return `<div class="card" id="pcard"><h2>${L("价格设置","Prices")}</h2><div class="grid g3">
    ${models.map(m=>`<div><label class="f">${esc(L(m.name_zh,m.name_en))} · RM / ${L("小时","hour")}</label><input type="number" min="0" data-model="${esc(m.code)}" value="${m.rate_hour}"></div>
      <div><label class="f">${esc(L(m.name_zh,m.name_en))} · ${L("包天","Day rate")} RM / ${L("天","day")}</label><input type="number" min="0" data-dayrate="${esc(m.code)}" value="${m.day_rate??""}"></div>`).join("")}
    ${[["car_min_hours",L("包车最少几小时","Car minimum hours")],["guard_shift",L("保镖每人一班 · RM","Bodyguard per person per shift · RM")],["guard_shift_hours",L("一班包几小时","Hours in one shift")],
@@ -760,7 +760,26 @@ function aPrices(){
   <p class="note">${L("按“确认收款”时，系统会自动出一张正式收据；加班费按“已收”时也会另出一张。已出的收据不会因为之后改资料而变。","Pressing Payment received issues an official receipt automatically; marking OT collected issues another. Receipts already issued don't change if you edit these details later.")}</p>
   <h3>${L("客服号码（用逗号分开）","Customer service numbers (separate with commas)")}</h3>
   <input data-csphones="1" value="${esc((S.cs_phones||[]).join(", "))}" placeholder="601121111114, 601121121114">
-  <div class="err" id="perr2"></div><p class="note">${L("改动会自动保存，马上用在新的预订。价格由系统计算，客户改不了。","Changes save automatically and apply to new bookings. Prices are calculated by the system; customers can't change them.")}</p></div>`;
+  <div style="display:flex;gap:12px;align-items:center;margin-top:16px;flex-wrap:wrap"><button class="btn ok" data-act="savep">${L("保存","Save")}</button><span class="err" id="perr2"></span></div>
+  <p class="note">${L("改好后按“保存”，马上用在新的预订。价格由系统计算，客户改不了。","Press Save to apply changes to new bookings. Prices are calculated by the system; customers can't change them.")}</p></div>`;
+}
+async function savePrices(){
+  const c=$("pcard"), msg=()=>$("perr2"); if(!c) return;
+  const say=(x,col)=>{ const m=msg(); if(m){ m.style.color=col||""; m.textContent=x; } };
+  say(L("保存中…","Saving…"));
+  const upd={updated_at:new Date().toISOString()};
+  for(const t of c.querySelectorAll("[data-set]")){ const k=t.dataset.set, v=t.value.trim();
+    if(v===""){ if(/^guard_(day|night|return)_/.test(k)) upd[k]=null; continue; }
+    if(isNaN(+v)||+v<0) return say(L("这一格要填数字：","Please enter a number: ")+(t.previousElementSibling?t.previousElementSibling.textContent:k));
+    upd[k]=+v; }
+  c.querySelectorAll("[data-settext]").forEach(t=>upd[t.dataset.settext]=t.value.trim()||null);
+  const cs=c.querySelector("[data-csphones]"); if(cs) upd.cs_phones=cs.value.split(/[,\s/]+/).map(x=>x.replace(/\D/g,"")).filter(x=>x.length>=9&&x.length<=15);
+  let r=await sb.from("bk_settings").update(upd).eq("id",1); if(r.error) return say(errText(r.error));
+  for(const t of c.querySelectorAll("[data-model]")){ const v=t.value.trim(); if(v===""||isNaN(+v)) continue; const m=models.find(x=>x.code===t.dataset.model); if(m&&+m.rate_hour===+v) continue;
+    r=await sb.from("bk_models").update({rate_hour:+v}).eq("code",t.dataset.model); if(r.error) return say(errText(r.error)); }
+  for(const t of c.querySelectorAll("[data-dayrate]")){ const v=t.value.trim(); if(v!==""&&isNaN(+v)) continue; const nv=v===""?null:+v; const m=models.find(x=>x.code===t.dataset.dayrate); if(m&&(m.day_rate==null?null:+m.day_rate)===nv) continue;
+    r=await sb.from("bk_models").update({day_rate:nv}).eq("code",t.dataset.dayrate); if(r.error) return say(errText(r.error)); }
+  await loadPublic(); render(); say(L("已保存 ✓","Saved ✓"),"var(--ok)");
 }
 function aPhotos(){
   const block=(title,list,key)=>`<div class="card"><h3 style="margin-top:0">${esc(title)}</h3>
@@ -937,6 +956,7 @@ document.addEventListener("click", async ev=>{
       $("modal").querySelector('[data-act="paylater"]').dataset.act="close"; return;
     case "close": return closeModal();
     case "gassign": return guardDlg(t.dataset.id);
+    case "savep": return savePrices();
     case "rcopen": { const l=rcPick[t.dataset.k]; if(l&&l[+t.dataset.i]) openReceipt(l[+t.dataset.i]); return; }
     case "otcalc": return otCalcDlg(t.dataset.id);
     case "otapply": { t.disabled=true; const {error}=await sb.rpc("bk_ot_apply",{p_booking:t.dataset.id}); if(error){ t.disabled=false; return dlg(errText(error)); } closeModal(); await loadAdmin(); return render(); }
@@ -983,6 +1003,7 @@ document.addEventListener("change", async ev=>{
   if(t.dataset.upload) return uploadPics(t.dataset.upload,[...t.files]);
   if(t.dataset.fleet){ const val=t.type==="checkbox"?t.checked:t.value.trim(); const {error}=await sb.from("bk_vehicles").update({[t.dataset.k]:val||(t.dataset.k==="plate"?null:val)}).eq("id",t.dataset.fleet);
     if(error) $("ferr").textContent=errText(error); else { await loadAdmin(); } return; }
+  if(t.closest&&t.closest("#pcard")){ const m=$("perr2"); if(m){ m.style.color="var(--warn)"; m.textContent=L("有改动，按“保存”才会生效","Unsaved changes: press Save"); } return; }
   if(t.dataset.dayrate){ const {error}=await sb.from("bk_models").update({day_rate:t.value===""?null:+t.value}).eq("code",t.dataset.dayrate); if(error) $("perr2").textContent=errText(error); else await loadPublic(); return; }
   if(t.dataset.model){ const {error}=await sb.from("bk_models").update({rate_hour:+t.value}).eq("code",t.dataset.model); if(error) $("perr2").textContent=errText(error); else await loadPublic(); return; }
   if(t.dataset.csphones){ const arr=t.value.split(/[,\s/]+/).map(x=>x.replace(/\D/g,"")).filter(x=>x.length>=9&&x.length<=15);
