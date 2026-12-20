@@ -232,7 +232,7 @@ function render(){
   $("banner").style.display = "none";
   document.querySelectorAll("nav button[data-v]").forEach(b=>{ b.classList.toggle("on",b.dataset.v===view); if(b.dataset.v==="admin") b.style.display=staffMode?"":"none"; b.textContent={book:L("预订","Book"),mine:L("我的预订","My booking"),admin:L("管理","Admin")}[b.dataset.v]; });
   $("langbtn").textContent = lang==="zh"?"EN":"中文";
-  $("foot").innerHTML = `<b>M14 Force Sdn Bhd</b> · ${L("保镖与豪华车服务 · 马来西亚","Bodyguard & luxury car services · Malaysia")}<br>SSM: ${S.company_ssm?esc(S.company_ssm):`<i>${L("待填写","to be added")}</i>`}${csNums().length?`<br>${L("客服","Customer service")}: ${csNums().map(n=>`<a href="https://wa.me/${n}" target="_blank" rel="noopener">+${n}</a>`).join(" · ")}`:""}`;
+  $("foot").innerHTML = `<b>M14 Force Sdn Bhd</b> · ${L("保镖与豪华车服务 · 马来西亚","Bodyguard & luxury car services · Malaysia")}<br>SSM: ${S&&S.company_ssm?esc(S.company_ssm):`<i>${L("待填写","to be added")}</i>`}${csNums().length?`<br>${L("客服","Customer service")}: ${csNums().map(n=>`<a href="https://wa.me/${n}" target="_blank" rel="noopener">+${n}</a>`).join(" · ")}`:""}`;
   document.title = "M14 Force "+L("预订","Booking");
   const app=$("app");
   if(!S){ app.innerHTML=`<div class="loading">${L("载入中…","Loading…")}</div>`; return; }
@@ -595,6 +595,7 @@ async function loadAdmin(){
   A.bookings=b.data; A.vehicles=v.data;
   if(admin.isAdmin){ const g=await sb.rpc("bk_admin_guards"); A.guards=g.error?[]:(g.data||[]); } else A.guards=[];
   { const r=await sb.from("bk_receipts").select("*").order("issued_at"); A.receipts=r.error?[]:(r.data||[]); }
+  GT={};
   await loadPublic();
 }
 function viewAdmin(){
@@ -606,10 +607,10 @@ function viewAdmin(){
    <label class="f" style="margin-top:10px">${L("密码","Password")}</label><input id="lpw" type="password" autocomplete="current-password">
    <div class="err" id="lerr"></div><button class="btn" style="margin-top:12px;width:100%">${L("登入","Sign in")}</button></form>`}</div></div>`;
   if(!admin.isAdmin&&!["bookings","schedule"].includes(atab)) atab="bookings";
-  const tabs=[["bookings",L("预订","Bookings")],["schedule",L("车辆排班","Car schedule")],["fleet",L("车辆","Fleet")],["prices",L("价格设置","Prices")],["photos",L("照片","Photos")],["notify",L("Telegram 通知","Telegram alerts")],["promos",L("优惠","Promotions")],["members",L("会员","Members")],["staff",L("客服帐号","CS accounts")]].filter(([k])=>admin.isAdmin||k==="bookings"||k==="schedule");
+  const tabs=[["bookings",L("预订","Bookings")],["schedule",L("车辆排班","Car schedule")],["fleet",L("车辆","Fleet")],["prices",L("价格设置","Prices")],["photos",L("照片","Photos")],["notify",L("Telegram 通知","Telegram alerts")],["guards",L("保镖出勤","Bodyguard hours")],["promos",L("优惠","Promotions")],["members",L("会员","Members")],["staff",L("客服帐号","CS accounts")]].filter(([k])=>admin.isAdmin||k==="bookings"||k==="schedule");
   return `<div class="wrap"><div class="tabs">${tabs.map(([k,t])=>`<button class="${atab===k?"on":""}" data-act="atab" data-v="${k}">${t}</button>`).join("")}
    <button style="margin-left:auto" data-act="reload">${L("刷新","Refresh")}</button><button data-act="logout">${L("登出","Sign out")}</button></div>
-   ${atab==="bookings"?aBookings():atab==="schedule"?aSchedule():atab==="fleet"?aFleet():atab==="prices"?aPrices():atab==="photos"?aPhotos():atab==="staff"?aStaff():atab==="promos"?aPromos():atab==="members"?aMembers():aNotify()}</div>`;
+   ${atab==="bookings"?aBookings():atab==="schedule"?aSchedule():atab==="fleet"?aFleet():atab==="prices"?aPrices():atab==="photos"?aPhotos():atab==="staff"?aStaff():atab==="promos"?aPromos():atab==="guards"?aGuards():atab==="members"?aMembers():aNotify()}</div>`;
 }
 function aBookings(){
   const now=Date.now(), t=todayStr(); const k={check:0,pend:0,today:0,rev:0};
@@ -666,6 +667,21 @@ function otBlock(b){
   return h+(acts?`<div class="acts" style="margin-top:6px">${acts}</div>`:"")+`</div>`;
 }
 const fmtH=h=>{ const n=Math.round((Number(h)||0)*100)/100; return `${n}${L("小时","h")}`; };
+let GT={};
+function aGuards(){
+  const list=A.bookings.filter(b=>b.guards>0&&["paid","confirmed","done"].includes(b.status)).sort((a,b)=>Date.parse(b.start_at)-Date.parse(a.start_at)).slice(0,40);
+  const need=list.filter(b=>(b.guard_ids||[]).length&&GT[b.id]===undefined);
+  if(need.length){ need.forEach(b=>GT[b.id]=null); Promise.all(need.map(b=>sb.rpc("bk_ot_calc",{p_booking:b.id}).then(({data})=>{ GT[b.id]=data||false; }))).then(render); }
+  const card=b=>{ const c=GT[b.id], head=`<div class="row" style="justify-content:space-between"><div><b>${esc(b.ref)}</b> · ${esc(b.customer_name)} <span class="note">· ${fmt(Date.parse(b.start_at))} – ${hhmm(b.end_at)} · ${planLabel(b)} · ${L("保镖","Bodyguards")} ${b.guards}</span></div><span class="st ${b.status}">${statusLabel(b.status)}</span></div>`;
+    if(!(b.guard_ids||[]).length) return `<div class="bk">${head}<div class="acts"><span class="note">${L("还没指派保镖。","No bodyguards assigned yet.")}</span><button class="btn ghost sm" data-act="gassign" data-id="${b.id}">${L("指派保镖","Assign guards")}</button></div></div>`;
+    if(!c) return `<div class="bk">${head}<div class="note">${c===false?L("读不到打卡记录。","Couldn't read clock-in records."):L("载入中…","Loading…")}</div></div>`;
+    const rows=(c.guards||[]).map(g=>`<tr><td>${esc(g.name)}</td><td style="font-size:13px">${(g.shifts||[]).map(x=>`${fmt(Date.parse(x.in))} – ${x.out?hhmm(x.out):`<b style="color:var(--warn)">${L("还在上班","on duty")}</b>`}`).join("<br>")||`<i>${L("没有打卡","no clock-in")}</i>`}</td><td>${fmtH(g.worked_h)}</td><td>${fmtH(g.paid_h)}</td><td>${+g.ot_h>0?`<b style="color:var(--warn)">${fmtH(g.ot_h)}</b>`:"0"}</td></tr>`).join("");
+    const st=b.ot_status==="owed"?`${L("加班费待收","OT to collect")} ${money(otTotal(b))}`:b.ot_status==="paid"?`${L("加班费已收","OT collected")} ${money(otTotal(b))}`:b.ot_status==="waived"?L("加班费免收","OT waived"):+c.amount>0?`${L("有加班，还没保存","OT found, not saved yet")}: ${money(c.total)}`:L("没有加班","No overtime");
+    return `<div class="bk">${head}<div class="scroll"><table><tr><th>${L("保镖","Bodyguard")}</th><th>${L("打卡","Clock in / out")}</th><th>${L("上班","Worked")}</th><th>${L("已付","Paid for")}</th><th>OT</th></tr>${rows}</table></div>
+     <div class="acts"><span class="meta">${st}</span><button class="btn ghost sm" data-act="otcalc" data-id="${b.id}">${L("按打卡算加班","Work out OT")}</button><button class="btn ghost sm" data-act="gassign" data-id="${b.id}">${L("改保镖","Change guards")}</button></div></div>`; };
+  return `<div class="card"><h2>${L("保镖出勤","Bodyguard hours")}</h2><p class="note">${L("每张有保镖的订单：哪些保镖、打卡时间、做了几小时、有没有加班。加班费工作完成后才跟顾客收。","Each booking with bodyguards: who was assigned, their clock-in times, hours worked and any overtime. Overtime is collected from the customer after the job.")}</p>
+   ${list.length?list.map(card).join(""):`<p class="note">${L("还没有已付款、有保镖的订单。","No paid bookings with bodyguards yet.")}</p>`}</div>`;
+}
 function guardDlg(id){
   const b=A.bookings.find(x=>x.id===id), on=new Set(b.guard_ids||[]);
   $("modal").innerHTML=`<div class="modal"><div class="box"><p style="margin-top:0"><b>${L("指派保镖","Assign guards")}</b> · ${esc(b.ref)} · ${L("需要","needs")} ${b.guards}</p>
