@@ -149,7 +149,7 @@ let lang = (()=>{ try{ return localStorage.getItem("m14b_lang")||"zh"; }catch(e)
 let models = [], S = null, staffMode = /^#(admin|staff)$/i.test(location.hash), view = staffMode ? "admin" : "book";
 const L = (zh,en) => lang==="zh" ? zh : en;
 const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const money = n => "RM "+Number(n||0).toLocaleString("en-MY",{maximumFractionDigits:2});
+const money = n => { const v=Number(n||0); return "RM "+v.toLocaleString("en-MY",v%1?{minimumFractionDigits:2,maximumFractionDigits:2}:{maximumFractionDigits:0}); };
 const $ = id => document.getElementById(id);
 function todayStr(){ return new Intl.DateTimeFormat("en-CA",{timeZone:TZ}).format(new Date()); }
 function addDays(d,n){ const x=new Date(d+"T12:00:00+08:00"); x.setUTCDate(x.getUTCDate()+n); return new Intl.DateTimeFormat("en-CA",{timeZone:TZ}).format(x); }
@@ -241,7 +241,7 @@ function stepService(){
   const minRate=Math.min(...models.map(m=>Number(m.rate_hour)));
   const carPics=[...new Set(models.flatMap(m=>m.photos||[]))];
   return `<div class="card"><h2>${L("您需要什么服务？","What do you need?")}</h2>
-   <p class="note" style="margin-top:-6px">${L("可以只选一项，也可以两项都选（豪华车 + 保镖，一次预订、一次付款）。","Pick one, or both (luxury car + bodyguards in one booking and one payment).")}</p><div class="grid g2">
+   <p class="note" style="margin-top:-6px">${L("可以只选一项，也可以两项都选（豪华车 + 保镖，一次预订、一次付款）。","Pick one, or both (luxury car + bodyguards in one booking and one payment).")}${Number(S.sst_pct)>0?" "+L(`以下价格另加 SST ${+S.sst_pct}%。`,`Prices below are before ${+S.sst_pct}% SST.`):""}</p><div class="grid g2">
    <button class="opt ${F.wantCar?"sel":""}" data-act="svc" data-v="car">${pics(carPics,L("豪华车","Luxury car"))}<div class="in">
     <div class="t">${L("豪华车包车","Luxury car charter")}</div><div class="s">${L(`Alphard / Vellfire 附专业司机，按小时计，最少 ${S.car_min_hours} 小时。可加保镖。`,`Alphard / Vellfire with professional driver, by the hour, minimum ${S.car_min_hours} hours. Bodyguards can be added.`)}</div>
     <div class="p">${L("从","From")} ${money(minRate)} <small>/ ${L("小时","hour")}</small></div>${F.wantCar?`<span class="tag ok">✓ ${L("已选","Selected")}</span>`:""}</div></button>
@@ -341,10 +341,13 @@ function needQuote(){
 }
 function stepReview(){
   needQuote();
-  const p0=priceOf(F), s=ms(F.date,F.time), disc=quote?Number(quote.discount)||0:0;
-  const p={lines:disc>0?[...p0.lines,[L("优惠：","Promotion: ")+(quote.promo||""),-disc]]:p0.lines,total:quote?Number(quote.total):p0.total};
+  const p0=priceOf(F), s=ms(F.date,F.time), disc=quote?Number(quote.discount)||0:0, rate=quote?Number(quote.sst_pct):Number(S.sst_pct||0);
+  const sub=p0.total-disc, tax=quote?Number(quote.sst):Math.round(sub*rate)/100;
+  const lines=[...p0.lines]; if(disc>0) lines.push([L("优惠：","Promotion: ")+(quote.promo||""),-disc]);
+  if(tax>0){ lines.push([L("小计","Subtotal"),sub,1]); lines.push([`SST ${+rate}%`,tax]); }
+  const p={lines,total:quote?Number(quote.total):sub+tax};
   return `<div class="card"><h2>${L("确认预订","Review your booking")}</h2>${summary({...F,s,e:s+F.hours*36e5})}
-   <h3>${L("价格","Price")}</h3><div class="lines">${p.lines.map(([t,a])=>`<div><span>${esc(t)}</span><span>${a<0?"− "+money(-a):money(a)}</span></div>`).join("")}</div>
+   <h3>${L("价格","Price")}</h3><div class="lines">${p.lines.map(([t,a,sep])=>`<div${sep?' style="border-top:1px solid var(--line);padding-top:6px;margin-top:4px"':""}><span>${esc(t)}</span><span>${a<0?"− "+money(-a):money(a)}</span></div>`).join("")}</div>
    <div class="total"><span>${L("总额（预先付款）","Total (paid upfront)")}</span><b>${money(p.total)}</b></div>
    <form id="codef" class="row" style="margin-top:10px"><input id="pcode" maxlength="20" placeholder="${L("优惠码（如有）","Promo code (if any)")}" value="${esc(F.code||"")}" style="flex:1;min-width:160px;text-transform:uppercase"><button class="btn ghost sm">${L("使用","Apply")}</button></form>
    ${F.code&&quote&&quote.code_ok===false?`<p class="err">${L("优惠码无效或已过期。","That promo code isn't valid or has ended.")}</p>`:F.code&&quote&&quote.code_ok?`<p class="note" style="color:#9fe0bd">${L("优惠码已使用。","Promo code applied.")}</p>`:""}
@@ -534,6 +537,7 @@ function bkCard(b){
   return `<div class="bk"><div class="top"><div><div class="who">${esc(b.customer_name)}${b.customer_id?` <span class="tag mem" style="margin-top:0">${L("会员","Member")}</span>`:""} <span class="note">· ${esc(b.ref)}</span>${b.is_test?` <span class="tag test">${L("测试付款","Test payment")}</span>`:""}</div>
    <div class="meta">${fmt(s)} – ${hhmm(e)} · ${b.hours}${L("小时","h")}</div></div>
    <div style="text-align:right"><span class="st ${b.status}">${statusLabel(b.status)}</span><div class="meta">${money(b.price)}${Number(b.paid_amount)?` · ${L("已收","received")}`:""}</div></div></div>
+   ${Number(b.sst)>0?`<div class="meta">${L("含","Incl.")} SST ${+b.sst_pct}% ${money(b.sst)}</div>`:""}
    ${Number(b.discount)>0?`<div class="meta">${L("优惠：","Promotion: ")}− ${money(b.discount)}${b.list_price?` (${L("原价","was")} ${money(b.list_price)})`:""}</div>`:""}
    <div class="meta">${L("用途：","Purpose: ")}<b>${esc(purposeName(b.purpose))}</b>${b.purpose_note?" · "+esc(b.purpose_note):""}</div>
    <div class="meta">${b.service==="car"?`${L("车：","Car: ")}${esc(modelName(b.model))}${car?` → <b>${esc(car.name)}${car.plate?" ("+esc(car.plate)+")":""}</b>`:""}`:L("保镖服务","Bodyguard service")}${b.guards>0?` · ${L("保镖","Bodyguards")} <b>${b.guards}</b>`:""}${b.pax?` · ${b.pax} ${L("位乘客","pax")}`:""}</div>
@@ -583,7 +587,7 @@ function aPrices(){
   return `<div class="card"><h2>${L("价格设置","Prices")}</h2><div class="grid g3">
    ${models.map(m=>`<div><label class="f">${esc(L(m.name_zh,m.name_en))} · RM / ${L("小时","hour")}</label><input type="number" min="0" data-model="${esc(m.code)}" value="${m.rate_hour}"></div>`).join("")}
    ${[["car_min_hours",L("包车最少几小时","Car minimum hours")],["guard_shift",L("保镖每人一班 · RM","Bodyguard per person per shift · RM")],["guard_shift_hours",L("一班包几小时","Hours in one shift")],
-      ["guard_ot",L("保镖加时 · RM / 人 / 小时","Bodyguard overtime · RM / person / hour")],["buffer_min",L("两个行程之间预留（分钟）","Gap between trips (minutes)")],["hold_min",L("未付款保留几分钟","Minutes to hold before payment")]]
+      ["guard_ot",L("保镖加时 · RM / 人 / 小时","Bodyguard overtime · RM / person / hour")],["buffer_min",L("两个行程之间预留（分钟）","Gap between trips (minutes)")],["hold_min",L("未付款保留几分钟","Minutes to hold before payment")],["sst_pct",L("SST 税率 %","SST rate %")]]
      .map(([k,t])=>`<div><label class="f">${t}</label><input type="number" min="0" data-set="${k}" value="${S[k]}"></div>`).join("")}
   </div>
   <h3>${L("收款户口（客户付款时会看到）","Bank account (shown to customers at payment)")}</h3>
