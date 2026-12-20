@@ -187,11 +187,19 @@ function helpBox(){
     <a href="https://wa.me/${n}" target="_blank" rel="noopener">WhatsApp</a><a href="tel:+${n}">${L("打电话","Call")}</a></div>`).join("")}</div>`;
 }
 function guardEach(h){ return Number(S.guard_shift) + Math.max(0,h-S.guard_shift_hours)*Number(S.guard_ot); }
+const areaName=a=>a==="out"?L("出外坡","Outstation"):L("吉隆坡区","Klang Valley");
+const dayCap=a=>a==="out"?S.day_hours_out:S.day_hours_kv;
+function carHourly(m,H,area){ let t=0; const cap=dayCap(area), r=Number(m.rate_hour), d=m.day_rate==null?null:Number(m.day_rate);
+  for(let left=H;left>0;left-=24){ const h=Math.min(24,left); t+= d==null? r*h : Math.min(r*h, d+Math.max(0,h-cap)*r); } return t; }
 function priceOf(f){
-  const lines=[]; let total=0;
-  if(f.service==="car"&&f.model){ const m=model(f.model); const a=m.rate_hour*f.hours; total+=a; lines.push([`${modelName(f.model)} · ${money(m.rate_hour)} × ${f.hours} ${L("小时","h")}`,a]); }
-  if(f.guards>0){ const ot=Math.max(0,f.hours-S.guard_shift_hours), a=guardEach(f.hours)*f.guards; total+=a;
-    lines.push([`${L("保镖","Bodyguard")} × ${f.guards} · ${money(S.guard_shift)} / ${S.guard_shift_hours}${L("小时","h")}${ot?` + OT ${ot}${L("小时","h")} × ${money(S.guard_ot)}`:""}`,a]); }
+  const lines=[]; let total=0; const day=f.service==="car"&&f.plan==="day";
+  if(f.service==="car"&&f.model){ const m=model(f.model);
+    if(day){ const a=f.days*Number(m.day_rate); total+=a; lines.push([`${modelName(f.model)} · ${L("包天","Day hire")} ${money(m.day_rate)} × ${f.days} ${L("天","day(s)")} (${areaName(f.area)}${L(`，每天含 ${dayCap(f.area)} 小时`,`, up to ${dayCap(f.area)} h a day`)})`,a]); }
+    else { const full=Number(m.rate_hour)*f.hours, a=carHourly(m,f.hours,f.area); total+=a;
+      lines.push([`${modelName(f.model)} · ${money(m.rate_hour)} × ${f.hours} ${L("小时","h")}${a<full?L("（已按较便宜的包天价计算）"," (charged at the cheaper day rate)"):""}`,a]); } }
+  const gh=day?dayCap(f.area):f.hours, gm=day?f.days:1;
+  if(f.guards>0){ const ot=Math.max(0,gh-S.guard_shift_hours), a=guardEach(gh)*f.guards*gm; total+=a;
+    lines.push([`${L("保镖","Bodyguard")} × ${f.guards}${day?` × ${f.days} ${L("天","day(s)")}`:""} · ${money(S.guard_shift)} / ${S.guard_shift_hours}${L("小时","h")}${ot?` + OT ${ot}${L("小时","h")} × ${money(S.guard_ot)}`:""}`,a]); }
   return {lines,total};
 }
 
@@ -218,7 +226,7 @@ function render(){
 /* ===== Booking ===== */
 let F, step=1, avail={}, availKey="", done=null, holdRef=null, busy=false;
 function svcLabel(service,guards){ return service==="car"?(guards>0?L("豪华车包车 + 保镖服务","Luxury car + bodyguards"):L("豪华车包车","Luxury car charter")):L("保镖服务","Bodyguard service"); }
-function freshForm(){ return {wantCar:true,wantGuard:false,service:"car",model:null,date:addDays(todayStr(),1),time:"10:00",hours:Math.max(4,S.car_min_hours),guards:0,purpose:null,purpose_note:"",pickup:"",dest:"",pax:2,notes:"",name:"",phone:"",email:""}; }
+function freshForm(){ return {wantCar:true,wantGuard:false,plan:"hour",days:1,area:"kv",service:"car",model:null,date:addDays(todayStr(),1),time:"10:00",hours:Math.max(4,S.car_min_hours),guards:0,purpose:null,purpose_note:"",pickup:"",dest:"",pax:2,notes:"",name:"",phone:"",email:""}; }
 function minH(){ return F.service==="car"?S.car_min_hours:S.guard_min_hours; }
 function timeOpts(sel){ let o=""; for(let h=0;h<24;h++) for(const m of ["00","30"]){ const v=String(h).padStart(2,"0")+":"+m; o+=`<option ${v===sel?"selected":""}>${v}</option>`; } return o; }
 async function refreshAvail(){
@@ -238,13 +246,13 @@ function viewBook(){
    ${step===1?promoBox():""}${step===1?stepService():step===2?stepDetails():step===3?stepContact():stepReview()}${helpBox()}</div>`;
 }
 function stepService(){
-  const minRate=Math.min(...models.map(m=>Number(m.rate_hour)));
+  const minRate=Math.min(...models.map(m=>Number(m.rate_hour))), dr=models.map(m=>Number(m.day_rate)).filter(x=>x>0), minDay=dr.length?Math.min(...dr):0;
   const carPics=[...new Set(models.flatMap(m=>m.photos||[]))];
   return `<div class="card"><h2>${L("您需要什么服务？","What do you need?")}</h2>
    <p class="note" style="margin-top:-6px">${L("可以只选一项，也可以两项都选（豪华车 + 保镖，一次预订、一次付款）。","Pick one, or both (luxury car + bodyguards in one booking and one payment).")}${Number(S.sst_pct)>0?" "+L(`以下价格另加 SST ${+S.sst_pct}%。`,`Prices below are before ${+S.sst_pct}% SST.`):""}</p><div class="grid g2">
    <button class="opt ${F.wantCar?"sel":""}" data-act="svc" data-v="car">${pics(carPics,L("豪华车","Luxury car"))}<div class="in">
     <div class="t">${L("豪华车包车","Luxury car charter")}</div><div class="s">${L(`Alphard / Vellfire 附专业司机，按小时计，最少 ${S.car_min_hours} 小时。可加保镖。`,`Alphard / Vellfire with professional driver, by the hour, minimum ${S.car_min_hours} hours. Bodyguards can be added.`)}</div>
-    <div class="p">${L("从","From")} ${money(minRate)} <small>/ ${L("小时","hour")}</small></div>${F.wantCar?`<span class="tag ok">✓ ${L("已选","Selected")}</span>`:""}</div></button>
+    <div class="p">${L("从","From")} ${money(minRate)} <small>/ ${L("小时","hour")}${minDay?` · ${L("包天","or")} ${money(minDay)} / ${L("天","day")}`:""}</small></div>${F.wantCar?`<span class="tag ok">✓ ${L("已选","Selected")}</span>`:""}</div></button>
    <button class="opt ${F.wantGuard?"sel":""}" data-act="svc" data-v="guard">${pics(S.guard_photos,L("保镖","Bodyguard"))}<div class="in">
     <div class="t">${L("保镖服务","Bodyguard service")}</div><div class="s">${L("专业保镖随行，适合商务行程、活动和贵宾接待。","Professional bodyguards for business trips, events and VIP guests.")}</div>
     <div class="p">${money(S.guard_shift)} <small>/ ${L(`人 / ${S.guard_shift_hours} 小时，加时每小时 ${money(S.guard_ot)}`,`person / ${S.guard_shift_hours}h, ${money(S.guard_ot)} per extra hour`)}</small></div>${F.wantGuard?`<span class="tag ok">✓ ${L("已选","Selected")}</span>`:""}</div></button>
@@ -257,17 +265,23 @@ function stepDetails(){
      const free=avail?avail[m.code]:undefined, known=free!==undefined, ok=!known||free>0;
      return `<button class="opt ${F.model===m.code?"sel":""} ${ok?"":"dis"}" data-act="model" data-v="${esc(m.code)}" ${ok?"":"disabled"}>${pics(m.photos,L(m.name_zh,m.name_en))}<div class="in">
       <div class="t">${esc(L(m.name_zh,m.name_en))}</div><div class="s">${L("最多","Up to")} ${m.seats} ${L("位乘客","passengers")}</div>
-      <div class="p">${money(m.rate_hour)} <small>/ ${L("小时","hour")}</small></div>
+      <div class="p">${F.plan==="day"&&m.day_rate?`${money(m.day_rate)} <small>/ ${L("天","day")}</small>`:`${money(m.rate_hour)} <small>/ ${L("小时","hour")}${m.day_rate?` · ${money(m.day_rate)} / ${L("天","day")}`:""}</small>`}</div>
       <span class="tag ${!known?"":ok?"ok":"no"}">${!known?L("查询中…","Checking…"):ok?L(`这个时间有 ${free} 辆空车`,`${free} available at this time`):L("这个时间已订满","Fully booked at this time")}</span></div></button>`;}).join("")}</div>` : "";
   return `<div class="card"><h2>${L("时间和地点","Time & place")}</h2>
    <h3 style="margin-top:0">${L("用途","Purpose")}</h3>
    <div class="chips">${Object.keys(PURPOSES).map(k=>`<button class="${F.purpose===k?"sel":""}" data-act="purpose" data-v="${k}">${purposeName(k)}</button>`).join("")}</div>
    ${F.purpose?`<div style="margin-top:10px"><label class="f">${F.purpose==="other"?L("请说明用途（必填）","Please describe (required)"):L("补充说明（可选，例如航班号、活动名称）","Details (optional, e.g. flight number, event name)")}</label><input id="pnote" value="${esc(F.purpose_note)}" maxlength="300"></div>`:""}
+   ${F.service==="car"?`<h3>${L("计费方式","How to book")}</h3>
+   <div class="chips"><button class="${F.plan!=="day"?"sel":""}" data-act="plan" data-v="hour">${L("按小时","By the hour")}</button><button class="${F.plan==="day"?"sel":""}" data-act="plan" data-v="day">${L("包天","By the day")}</button></div>
+   <div class="chips" style="margin-top:8px"><button class="${F.area!=="out"?"sel":""}" data-act="area" data-v="kv">${L(`吉隆坡区 · 每天含 ${S.day_hours_kv} 小时`,`Klang Valley · up to ${S.day_hours_kv} h a day`)}</button><button class="${F.area==="out"?"sel":""}" data-act="area" data-v="out">${L(`出外坡 · 每天含 ${S.day_hours_out} 小时`,`Outstation · up to ${S.day_hours_out} h a day`)}</button></div>
+   <p class="note">${F.plan==="day"?L(`包天价每天一个价钱，车和司机最多用 ${dayCap(F.area)} 小时；超过的时间按每小时价钱另算，由客服确认。`,`A day is one price for up to ${dayCap(F.area)} hours of car and driver. Extra hours are charged at the hourly rate, confirmed by customer service.`)
+     :L("按小时计算；如果按小时比包天贵，系统会自动用较便宜的包天价。","Charged by the hour; if that comes to more than a day rate, the cheaper day rate is used automatically.")}</p>`:""}
    <h3>${L("日期和时间","Date & time")}</h3>
    <div class="grid g3">
     <div><label class="f">${L("日期","Date")}</label><input type="date" id="date" value="${F.date}" min="${todayStr()}"></div>
     <div><label class="f">${L("开始时间","Start time")}</label><select id="time">${timeOpts(F.time)}</select></div>
-    <div><label class="f">${L(`时长（小时，最少 ${minH()}）`,`Hours (min ${minH()})`)}</label><div class="stepper"><button data-act="h-">−</button><span>${F.hours}</span><button data-act="h+">+</button></div></div>
+    ${F.service==="car"&&F.plan==="day"?`<div><label class="f">${L("天数（1 到 7 天）","Days (1 to 7)")}</label><div class="stepper"><button data-act="d-">−</button><span>${F.days}</span><button data-act="d+">+</button></div></div>`
+     :`<div><label class="f">${L(`时长（小时，最少 ${minH()}）`,`Hours (min ${minH()})`)}</label><div class="stepper"><button data-act="h-">−</button><span>${F.hours}</span><button data-act="h+">+</button></div></div>`}
    </div>
    <p class="note">${L("结束时间","Ends")}: ${fmt(e)}</p>
    ${cars}
@@ -323,6 +337,7 @@ function toReview(){
 function summary(b){
   return `<dl class="sum">
    <dt>${L("服务","Service")}</dt><dd>${svcLabel(b.service,b.guards)}</dd>
+   ${b.service==="car"&&b.area?`<dt>${L("方案","Plan")}</dt><dd>${b.plan==="day"?`${L("包天","Day hire")} ${b.days} ${L("天","day(s)")}`:L("按小时","By the hour")} · ${areaName(b.area)}</dd>`:""}
    <dt>${L("用途","Purpose")}</dt><dd>${esc(purposeName(b.purpose))}${b.purpose_note?" · "+esc(b.purpose_note):""}</dd>
    ${b.model?`<dt>${L("车型","Car")}</dt><dd>${esc(modelName(b.model))}</dd>`:""}
    ${b.guards>0?`<dt>${L("保镖","Bodyguards")}</dt><dd>${b.guards}</dd>`:""}
@@ -334,9 +349,10 @@ function summary(b){
 }
 let quote=null, quoteKey="";
 function needQuote(){
-  const k=[F.service,F.model,F.hours,F.guards,F.code||"",cust.profile?cust.profile.user_id:""].join("|");
+  const k=[F.service,F.model,F.hours,F.guards,F.code||"",cust.profile?cust.profile.user_id:"",F.plan,F.days,F.area].join("|");
   if(k===quoteKey) return; quoteKey=k; quote=null;
-  sb.rpc("bk_quote",{p_service:F.service,p_model:F.service==="car"?F.model:null,p_hours:F.hours,p_guards:F.guards,p_code:F.code||null})
+  sb.rpc("bk_quote",{p_service:F.service,p_model:F.service==="car"?F.model:null,p_hours:F.hours,p_guards:F.guards,p_code:F.code||null,
+    p_area:F.service==="car"?F.area:null,p_plan:F.service==="car"?F.plan:"hour",p_days:F.service==="car"&&F.plan==="day"?F.days:null})
     .then(({data})=>{ if(quoteKey===k){ quote=data; render(); } });
 }
 function stepReview(){
@@ -359,7 +375,8 @@ function stepReview(){
 async function createBooking(){
   if(busy) return; busy=true; render();
   const {data,error}=await sb.rpc("bk_create",{p_service:F.service,p_model:F.service==="car"?F.model:null,p_start:iso(F.date,F.time),p_hours:F.hours,p_guards:F.guards,
-    p_pickup:F.pickup,p_dest:F.dest,p_pax:F.service==="car"?F.pax:null,p_notes:F.notes,p_name:F.name,p_phone:F.phone,p_email:F.email,p_purpose:F.purpose,p_purpose_note:F.purpose_note,p_promo_code:F.code||null});
+    p_pickup:F.pickup,p_dest:F.dest,p_pax:F.service==="car"?F.pax:null,p_notes:F.notes,p_name:F.name,p_phone:F.phone,p_email:F.email,p_purpose:F.purpose,p_purpose_note:F.purpose_note,p_promo_code:F.code||null,
+    p_area:F.service==="car"?F.area:null,p_plan:F.service==="car"?F.plan:"hour",p_days:F.service==="car"&&F.plan==="day"?F.days:null});
   busy=false; render();
   if(error){ $("err").textContent=errText(error); availKey=""; return; }
   holdRef={ref:data.ref,phone:F.phone,total:data.total,until:data.hold_until,token:data.upload_token};
@@ -539,6 +556,7 @@ function bkCard(b){
    <div style="text-align:right"><span class="st ${b.status}">${statusLabel(b.status)}</span><div class="meta">${money(b.price)}${Number(b.paid_amount)?` · ${L("已收","received")}`:""}</div></div></div>
    ${Number(b.sst)>0?`<div class="meta">${L("含","Incl.")} SST ${+b.sst_pct}% ${money(b.sst)}</div>`:""}
    ${Number(b.discount)>0?`<div class="meta">${L("优惠：","Promotion: ")}− ${money(b.discount)}${b.list_price?` (${L("原价","was")} ${money(b.list_price)})`:""}</div>`:""}
+   ${b.area?`<div class="meta">${L("方案：","Plan: ")}<b>${b.plan==="day"?`${L("包天","Day hire")} ${b.days} ${L("天","day(s)")}`:L("按小时","By the hour")}</b> · ${areaName(b.area)}</div>`:""}
    <div class="meta">${L("用途：","Purpose: ")}<b>${esc(purposeName(b.purpose))}</b>${b.purpose_note?" · "+esc(b.purpose_note):""}</div>
    <div class="meta">${b.service==="car"?`${L("车：","Car: ")}${esc(modelName(b.model))}${car?` → <b>${esc(car.name)}${car.plate?" ("+esc(car.plate)+")":""}</b>`:""}`:L("保镖服务","Bodyguard service")}${b.guards>0?` · ${L("保镖","Bodyguards")} <b>${b.guards}</b>`:""}${b.pax?` · ${b.pax} ${L("位乘客","pax")}`:""}</div>
    <div class="meta">${L("地点：","Where: ")}${esc(b.pickup)}${b.destination?" → "+esc(b.destination):""}</div>
@@ -585,9 +603,10 @@ function aFleet(){
 }
 function aPrices(){
   return `<div class="card"><h2>${L("价格设置","Prices")}</h2><div class="grid g3">
-   ${models.map(m=>`<div><label class="f">${esc(L(m.name_zh,m.name_en))} · RM / ${L("小时","hour")}</label><input type="number" min="0" data-model="${esc(m.code)}" value="${m.rate_hour}"></div>`).join("")}
+   ${models.map(m=>`<div><label class="f">${esc(L(m.name_zh,m.name_en))} · RM / ${L("小时","hour")}</label><input type="number" min="0" data-model="${esc(m.code)}" value="${m.rate_hour}"></div>
+     <div><label class="f">${esc(L(m.name_zh,m.name_en))} · ${L("包天","Day rate")} RM / ${L("天","day")}</label><input type="number" min="0" data-dayrate="${esc(m.code)}" value="${m.day_rate??""}"></div>`).join("")}
    ${[["car_min_hours",L("包车最少几小时","Car minimum hours")],["guard_shift",L("保镖每人一班 · RM","Bodyguard per person per shift · RM")],["guard_shift_hours",L("一班包几小时","Hours in one shift")],
-      ["guard_ot",L("保镖加时 · RM / 人 / 小时","Bodyguard overtime · RM / person / hour")],["buffer_min",L("两个行程之间预留（分钟）","Gap between trips (minutes)")],["hold_min",L("未付款保留几分钟","Minutes to hold before payment")],["sst_pct",L("SST 税率 %","SST rate %")]]
+      ["guard_ot",L("保镖加时 · RM / 人 / 小时","Bodyguard overtime · RM / person / hour")],["buffer_min",L("两个行程之间预留（分钟）","Gap between trips (minutes)")],["hold_min",L("未付款保留几分钟","Minutes to hold before payment")],["sst_pct",L("SST 税率 %","SST rate %")],["day_hours_kv",L("包天 · 吉隆坡区每天几小时","Day hire · Klang Valley hours a day")],["day_hours_out",L("包天 · 出外坡每天几小时","Day hire · outstation hours a day")]]
      .map(([k,t])=>`<div><label class="f">${t}</label><input type="number" min="0" data-set="${k}" value="${S[k]}"></div>`).join("")}
   </div>
   <h3>${L("收款户口（客户付款时会看到）","Bank account (shown to customers at payment)")}</h3>
@@ -745,12 +764,16 @@ document.addEventListener("click", async ev=>{
   switch(a){
     case "svc": { const car=v==="car"?!F.wantCar:F.wantCar, guard=v==="guard"?!F.wantGuard:F.wantGuard;
       if(!car&&!guard) return; F.wantCar=car; F.wantGuard=guard; F.service=car?"car":"guard";
-      if(!car) F.model=null; if(guard&&F.guards<1) F.guards=1; if(!guard) F.guards=0;
+      if(!car){ F.model=null; if(F.plan==="day"){ F.plan="hour"; F.hours=Math.max(minH(),4); } } if(guard&&F.guards<1) F.guards=1; if(!guard) F.guards=0;
       F.hours=Math.max(F.hours,minH()); availKey=""; return render(); }
     case "to2": step=2; return render();
     case "to1": readDetails(); step=1; return render();
     case "model": readDetails(); F.model=v; return render();
     case "purpose": readDetails(); F.purpose=v; return render();
+    case "plan": readDetails(); F.plan=v; if(v==="day") F.hours=F.days*24; else F.hours=Math.max(minH(),Math.min(F.hours,12)); return render();
+    case "area": readDetails(); F.area=v; return render();
+    case "d-": readDetails(); F.days=Math.max(1,F.days-1); F.hours=F.days*24; return render();
+    case "d+": readDetails(); F.days=Math.min(7,F.days+1); F.hours=F.days*24; return render();
     case "h-": readDetails(); F.hours=Math.max(minH(),F.hours-1); return render();
     case "h+": readDetails(); F.hours=Math.min(72,F.hours+1); return render();
     case "g-": readDetails(); F.guards=Math.max(F.wantGuard&&!F.wantCar?1:0,F.guards-1); if(F.wantCar) F.wantGuard=F.guards>0; return render();
@@ -808,6 +831,7 @@ document.addEventListener("change", async ev=>{
   if(t.dataset.upload) return uploadPics(t.dataset.upload,[...t.files]);
   if(t.dataset.fleet){ const val=t.type==="checkbox"?t.checked:t.value.trim(); const {error}=await sb.from("bk_vehicles").update({[t.dataset.k]:val||(t.dataset.k==="plate"?null:val)}).eq("id",t.dataset.fleet);
     if(error) $("ferr").textContent=errText(error); else { await loadAdmin(); } return; }
+  if(t.dataset.dayrate){ const {error}=await sb.from("bk_models").update({day_rate:t.value===""?null:+t.value}).eq("code",t.dataset.dayrate); if(error) $("perr2").textContent=errText(error); else await loadPublic(); return; }
   if(t.dataset.model){ const {error}=await sb.from("bk_models").update({rate_hour:+t.value}).eq("code",t.dataset.model); if(error) $("perr2").textContent=errText(error); else await loadPublic(); return; }
   if(t.dataset.csphones){ const arr=t.value.split(/[,\s/]+/).map(x=>x.replace(/\D/g,"")).filter(x=>x.length>=9&&x.length<=15);
     const {error}=await sb.from("bk_settings").update({cs_phones:arr,updated_at:new Date().toISOString()}).eq("id",1); if(error) $("perr2").textContent=errText(error); else { await loadPublic(); render(); } return; }
