@@ -111,6 +111,7 @@ footer{color:var(--mute);font-size:12px;padding:30px 0 40px;border-top:1px solid
 .thumbs button{position:absolute;top:2px;right:2px;background:rgba(0,0,0,.7);border:0;color:#fff;border-radius:6px;font-size:11px;padding:1px 6px;cursor:pointer}
 .loading{padding:60px 0;text-align:center;color:var(--mute)}
 .scroll{overflow-x:auto}
+.otbox{margin-top:8px;padding:8px 10px;border:1px dashed var(--line,#333);border-radius:10px}
 </style>
 </head>
 <body>
@@ -469,6 +470,7 @@ function myCard(b,i){ const s=Date.parse(b.start_at), e=Date.parse(b.end_at);
    <div style="text-align:right"><span class="st ${b.status}">${statusLabel(b.status)}</span><div class="meta">${money(b.price)}${Number(b.discount)>0?` · ${L("已省","saved")} ${money(b.discount)}`:""}</div></div></div>
    <div class="meta">${b.service==="car"?esc(modelName(b.model)):L("保镖服务","Bodyguard service")}${b.guards>0?` · ${L("保镖","Bodyguards")} ${b.guards}`:""} · ${esc(purposeName(b.purpose))}</div>
    <div class="meta">${esc(b.pickup)}${b.destination?" → "+esc(b.destination):""}</div>
+   ${b.ot_status==="owed"?`<p class="note" style="color:var(--warn)">${L("保镖加班费待付：","Bodyguard overtime to pay: ")}<b>${money((+b.ot_amount||0)+(+b.ot_sst||0))}</b> (${L("含","incl.")} SST). ${L("请转账到同一个户口，然后把收据发给客服。","Please transfer to the same account and send the receipt to customer service.")}</p>`:b.ot_status==="paid"?`<p class="note">${L("保镖加班费已收：","Bodyguard overtime paid: ")}${money((+b.ot_amount||0)+(+b.ot_sst||0))}</p>`:""}
    ${b.status==="pending_payment"?`<div class="acts"><span class="note">${L("请在","Upload before")} ${hhmm(b.hold_until)} ${L("前上传付款单。","to keep it.")}</span><button class="btn sm" data-act="mypay" data-i="${i}">${L("付款 / 上传付款单","Pay / upload receipt")}</button></div>`:""}</div>`; }
 function memberPanel(){
   if(myList===null){ loadMy(); return `<div class="loading">${L("载入中…","Loading…")}</div>`; }
@@ -484,6 +486,7 @@ function viewMine(){
     res=`<div class="card"><div class="row" style="justify-content:space-between"><div class="ref" style="font-size:26px">${esc(b.ref)}</div><span class="st ${b.status}">${statusLabel(b.status)}</span></div>
      ${summary({service:b.service,purpose:b.purpose,purpose_note:b.purpose_note,model:b.model,guards:b.guards,s,e,hours:b.hours,pickup:b.pickup,dest:b.destination,notes:b.notes,name:b.customer_name,phone:b.phone})}
      <div class="total"><span>${L("金额","Amount")}</span><b>${money(b.price)}</b></div>
+     ${b.ot_status==="owed"?`<p class="note" style="color:var(--warn)">${L("保镖加班费待付：","Bodyguard overtime to pay: ")}<b>${money((+b.ot_amount||0)+(+b.ot_sst||0))}</b> (${L("含","incl.")} SST). ${L("请转账到同一个户口，然后把收据发给客服。","Please transfer to the same account and send the receipt to customer service.")}</p>`:b.ot_status==="paid"?`<p class="note">${L("保镖加班费已收：","Bodyguard overtime paid: ")}${money((+b.ot_amount||0)+(+b.ot_sst||0))}</p>`:""}
      ${b.status==="pending_payment"?`<div class="actions"><span class="note">${L("请在","Upload before")} ${hhmm(b.hold_until)} ${L("前转账并上传付款单。","to keep it.")}</span><button class="btn" data-act="minepay">${L("付款 / 上传付款单","Pay / upload receipt")}</button></div>`:""}
      ${b.status==="receipt_uploaded"?`<p class="note">${L("付款单已收到，我们核对后会通过 WhatsApp 确认。","Receipt received. We'll confirm on WhatsApp once checked.")}</p>`:""}</div>`;
   } else if(mineErr) res=`<div class="card"><p>${esc(mineErr)}</p></div>`;
@@ -514,6 +517,7 @@ async function loadAdmin(){
   const [b,v]=await Promise.all([sb.from("bk_bookings").select("*").order("start_at",{ascending:true}).limit(1000), sb.from("bk_vehicles").select("*").order("sort")]);
   if(b.error||v.error) throw (b.error||v.error);
   A.bookings=b.data; A.vehicles=v.data;
+  if(admin.isAdmin){ const g=await sb.rpc("bk_admin_guards"); A.guards=g.error?[]:(g.data||[]); } else A.guards=[];
   await loadPublic();
 }
 function viewAdmin(){
@@ -562,8 +566,48 @@ function bkCard(b){
    <div class="meta">${L("地点：","Where: ")}${esc(b.pickup)}${b.destination?" → "+esc(b.destination):""}</div>
    ${b.notes?`<div class="meta">${L("备注：","Notes: ")}${esc(b.notes)}</div>`:""}
    <div class="meta">${L("电话：","Phone: ")}${esc(b.phone)}${wa?` · <a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:""}${b.email?" · "+esc(b.email):""}</div>
+   ${otBlock(b)}
    ${b.status==="cancelled"&&Number(b.paid_amount)&&!b.is_test?`<div class="meta" style="color:var(--warn)">${L("已付款的预订被取消：记得退款","Paid booking cancelled: remember to refund")} ${money(b.paid_amount)}</div>`:""}
    <div class="acts">${acts}</div></div>`;
+}
+const otTotal=b=>(Number(b.ot_amount)||0)+(Number(b.ot_sst)||0);
+function otBlock(b){
+  if(!(b.guards>0)||!["paid","confirmed","done"].includes(b.status)) return "";
+  const names=(b.guard_ids||[]).map(id=>(A.guards.find(g=>g.id===id)||{}).name).filter(Boolean);
+  let h=`<div class="otbox"><div class="meta"><b>${L("保镖加班","Bodyguard OT")}</b> · `;
+  if(b.ot_status==="owed") h+=`<span style="color:var(--warn)">${L("待收","To collect")} <b>${money(otTotal(b))}</b></span> (${fmtH(b.ot_hours)} × ${money(S.guard_ot)} + SST)`;
+  else if(b.ot_status==="paid") h+=`<span style="color:var(--ok)">${L("已收","Collected")} ${money(otTotal(b))}</span>`;
+  else if(b.ot_status==="waived") h+=`${L("免收","Waived")} (${money(otTotal(b))})`;
+  else h+=b.ot_at?L("没有加班","No overtime"):L("还没算（按保镖打卡算）","Not worked out yet (from guards' clock in/out)");
+  h+=`</div>`;
+  if(admin.isAdmin) h+=`<div class="meta">${L("这单的保镖：","Guards on this job: ")}${names.length?esc(names.join(", ")):`<i>${L("还没指派","none assigned")}</i>`}</div>`;
+  let acts="";
+  if(admin.isAdmin) acts+=`<button class="btn ghost sm" data-act="gassign" data-id="${b.id}">${L("指派保镖","Assign guards")}</button>`+(names.length?`<button class="btn ghost sm" data-act="otcalc" data-id="${b.id}">${L("按打卡算加班","Work out OT from clock-in")}</button>`:"");
+  if(b.ot_status==="owed") acts+=`<button class="btn ok sm" data-act="otmark" data-v="paid" data-id="${b.id}">${L("已收加班费","OT collected")}</button>`+(admin.isAdmin?`<button class="btn ghost sm" data-act="otmark" data-v="waived" data-id="${b.id}">${L("免收","Waive")}</button>`:"");
+  if(admin.isAdmin&&["paid","waived"].includes(b.ot_status)) acts+=`<button class="btn ghost sm" data-act="otmark" data-v="owed" data-id="${b.id}">${L("改回待收","Back to unpaid")}</button>`;
+  return h+(acts?`<div class="acts" style="margin-top:6px">${acts}</div>`:"")+`</div>`;
+}
+const fmtH=h=>{ const n=Math.round((Number(h)||0)*100)/100; return `${n}${L("小时","h")}`; };
+function guardDlg(id){
+  const b=A.bookings.find(x=>x.id===id), on=new Set(b.guard_ids||[]);
+  $("modal").innerHTML=`<div class="modal"><div class="box"><p style="margin-top:0"><b>${L("指派保镖","Assign guards")}</b> · ${esc(b.ref)} · ${L("需要","needs")} ${b.guards}</p>
+   <form id="gassignf" data-id="${esc(id)}"><div style="max-height:50vh;overflow:auto">${A.guards.length?A.guards.map(g=>`<label class="chk"><input type="checkbox" value="${esc(g.id)}" ${on.has(g.id)?"checked":""}><span>${esc(g.name)}</span></label>`).join(""):`<p class="note">${L("打卡系统里没有保镖。","No guards in the clock-in app.")}</p>`}</div>
+   <p class="note">${L("保镖照常用打卡 App 上下班打卡，系统会读这段时间的打卡来算加班。","Guards clock in and out in the clock-in app as usual; the system reads those times to work out OT.")}</p>
+   <div class="err" id="gerr"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn ghost" data-act="close">${L("不要","Cancel")}</button><button class="btn">${L("保存","Save")}</button></div></form></div></div>`;
+}
+async function otCalcDlg(id){
+  const b=A.bookings.find(x=>x.id===id);
+  const {data,error}=await sb.rpc("bk_ot_calc",{p_booking:id}); if(error) return dlg(errText(error));
+  const rows=(data.guards||[]).map(g=>{ const sh=(g.shifts||[]).map(x=>`${fmt(Date.parse(x.in))} – ${x.out?hhmm(x.out):L("还没下班","still on duty")}`).join("<br>")||`<i>${L("这段时间没有打卡","no clock-in in this time")}</i>`;
+    return `<tr><td>${esc(g.name)}</td><td style="font-size:13px">${sh}</td><td>${fmtH(g.worked_h)}</td><td>${fmtH(g.paid_h)}</td><td><b>${fmtH(g.ot_h)}</b></td></tr>`; }).join("");
+  const open=(data.guards||[]).some(g=>g.open>0);
+  $("modal").innerHTML=`<div class="modal"><div class="box" style="max-width:720px"><p style="margin-top:0"><b>${L("按打卡算加班","OT from clock-in")}</b> · ${esc(b.ref)}</p>
+   <div class="scroll"><table><tr><th>${L("保镖","Guard")}</th><th>${L("打卡","Clock in / out")}</th><th>${L("上班","Worked")}</th><th>${L("已付","Paid for")}</th><th>OT</th></tr>${rows}</table></div>
+   <p class="note">${L(`从预订开始时间算起（早到不算）。超过已付时数 ${data.grace_min} 分钟以内不算，之后每 ${data.step_min} 分钟算一次。`,`Counted from the booked start (arriving early isn't counted). Up to ${data.grace_min} min over the paid hours is free; after that it counts in ${data.step_min}-minute steps.`)}</p>
+   ${open?`<p class="note" style="color:var(--warn)">${L("有保镖还没下班打卡，等他打卡后再算。","A guard hasn't clocked out yet; work it out after they do.")}</p>`:""}
+   <div class="total"><span>OT ${fmtH(data.ot_hours)} × ${money(data.rate)} = ${money(data.amount)} + SST ${+data.sst_pct}% ${money(data.sst)}</span><b>${money(data.total)}</b></div>
+   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-act="close">${L("关闭","Close")}</button>
+   <button class="btn" data-act="otapply" data-id="${esc(id)}">${Number(data.amount)>0?L("保存，通知客服收款","Save and tell customer service to collect"):L("保存：没有加班","Save: no overtime")}</button></div></div></div>`;
 }
 async function setStatus(id,status,extra,more){
   const b=A.bookings.find(x=>x.id===id);
@@ -606,7 +650,7 @@ function aPrices(){
    ${models.map(m=>`<div><label class="f">${esc(L(m.name_zh,m.name_en))} · RM / ${L("小时","hour")}</label><input type="number" min="0" data-model="${esc(m.code)}" value="${m.rate_hour}"></div>
      <div><label class="f">${esc(L(m.name_zh,m.name_en))} · ${L("包天","Day rate")} RM / ${L("天","day")}</label><input type="number" min="0" data-dayrate="${esc(m.code)}" value="${m.day_rate??""}"></div>`).join("")}
    ${[["car_min_hours",L("包车最少几小时","Car minimum hours")],["guard_shift",L("保镖每人一班 · RM","Bodyguard per person per shift · RM")],["guard_shift_hours",L("一班包几小时","Hours in one shift")],
-      ["guard_ot",L("保镖加时 · RM / 人 / 小时","Bodyguard overtime · RM / person / hour")],["buffer_min",L("两个行程之间预留（分钟）","Gap between trips (minutes)")],["hold_min",L("未付款保留几分钟","Minutes to hold before payment")],["sst_pct",L("SST 税率 %","SST rate %")],["day_hours_kv",L("包天 · 吉隆坡区每天几小时","Day hire · Klang Valley hours a day")],["day_hours_out",L("包天 · 出外坡每天几小时","Day hire · outstation hours a day")]]
+      ["guard_ot",L("保镖加时 · RM / 人 / 小时","Bodyguard overtime · RM / person / hour")],["buffer_min",L("两个行程之间预留（分钟）","Gap between trips (minutes)")],["hold_min",L("未付款保留几分钟","Minutes to hold before payment")],["sst_pct",L("SST 税率 %","SST rate %")],["day_hours_kv",L("包天 · 吉隆坡区每天几小时","Day hire · Klang Valley hours a day")],["day_hours_out",L("包天 · 出外坡每天几小时","Day hire · outstation hours a day")],["ot_grace_min",L("保镖加班 · 几分钟内不算","Bodyguard OT · free minutes")],["ot_step_min",L("保镖加班 · 每几分钟算一次","Bodyguard OT · charged in steps of (minutes)")]]
      .map(([k,t])=>`<div><label class="f">${t}</label><input type="number" min="0" data-set="${k}" value="${S[k]}"></div>`).join("")}
   </div>
   <h3>${L("收款户口（客户付款时会看到）","Bank account (shown to customers at payment)")}</h3>
@@ -790,6 +834,11 @@ document.addEventListener("click", async ev=>{
     case "minepay": holdRef={ref:mine.ref,phone:mineQ.phone,total:mine.price,until:mine.hold_until,token:mine.upload_token}; openPay();
       $("modal").querySelector('[data-act="paylater"]').dataset.act="close"; return;
     case "close": return closeModal();
+    case "gassign": return guardDlg(t.dataset.id);
+    case "otcalc": return otCalcDlg(t.dataset.id);
+    case "otapply": { t.disabled=true; const {error}=await sb.rpc("bk_ot_apply",{p_booking:t.dataset.id}); if(error){ t.disabled=false; return dlg(errText(error)); } closeModal(); await loadAdmin(); return render(); }
+    case "otmark": { const go2=async()=>{ const {error}=await sb.rpc("bk_ot_mark",{p_booking:t.dataset.id,p_status:v}); if(error) return dlg(errText(error)); await loadAdmin(); render(); };
+      if(v==="waived") return dlg(L("确定这单的保镖加班费不收？","Waive the bodyguard overtime for this booking?"),{onOk:go2,ok:L("免收","Waive")}); return go2(); }
     case "dlgok": { const cb=dlgCb; dlgCb=null; closeModal(); if(cb) await cb(); return; }
     case "dlgno": dlgCb=null; return closeModal();
     case "atab": atab=v; return render();
@@ -839,6 +888,9 @@ document.addEventListener("change", async ev=>{
   if(t.dataset.set){ const {error}=await sb.from("bk_settings").update({[t.dataset.set]:+t.value,updated_at:new Date().toISOString()}).eq("id",1); if(error) $("perr2").textContent=errText(error); else await loadPublic(); return; }
 });
 document.addEventListener("submit", async ev=>{
+  if(ev.target.id==="gassignf"){ ev.preventDefault(); const f=ev.target, ids=[...f.querySelectorAll("input[type=checkbox]:checked")].map(x=>x.value);
+    const {error}=await sb.rpc("bk_admin_set_guards",{p_booking:f.dataset.id,p_guards:ids}); if(error){ $("gerr").textContent=errText(error); return; }
+    closeModal(); await loadAdmin(); return render(); }
   if(ev.target.id==="tgtokf"){ ev.preventDefault(); const v=$("tgtok").value.trim(); if(!v) return;
     const {error}=await sb.rpc("bk_admin_tg_set_token",{p_token:v}); tgMsg=error?(String(error.message).includes("format")?L("Token 格式不对。","That token doesn't look right."):errText(error)):L("已保存。下一步：把机器人拉进群组。","Saved. Next: add the bot to the group."); tgChats=null; return loadTg(); }
   if(ev.target.id==="codef"){ ev.preventDefault(); F.code=$("pcode").value.trim().toUpperCase(); return render(); }
