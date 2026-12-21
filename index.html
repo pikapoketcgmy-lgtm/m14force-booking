@@ -7,75 +7,96 @@ try{ if(/(^|\.)m14force\.com$/.test(location.hostname) && (/M14ForceApp/.test(na
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0d0f12">
-<title>M14 Force 预订 · Booking</title>
+<title>M14 Force 预订 Booking</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
+/* Hallmark, shape: booking wizard (choose, time, details, pay), direction: dark night-drive, warm gold on graphite, condensed heads, signature: the car photo set large beside the headline */
+/* Self-critique: real photos are still AI illustrations labelled 示意图, so the hero image carries less weight than it should until Jerry's own photos arrive. */
 :root{--bg:#0d0f12;--bg2:#14181d;--card:#181d23;--card2:#1f252c;--line:#2b333c;--ink:#eef0f2;--mute:#9aa4ae;--gold:#c9a85c;--gold2:#e2c887;--gold-ink:#17130a;--ok:#5fbf8f;--warn:#e6a94a;--bad:#e0786c;
+--gold-deep:#7a6838;--gold-line:#57503c;--sel-bg:#231f15;--promo-bg:#1d1a12;--photo-bg:#0f1216;--header-bg:rgba(13,15,18,.94);--scrim:rgba(0,0,0,.7);--scrim-soft:rgba(0,0,0,.6);--on-scrim:#f1ece0;--white:#fff;
+--warn-bg:#3a2c10;--warn-ink:#f3d28c;--ok-bg:#1d3a2b;--ok-ink:#9fe0bd;--ok-solid:#2c6e4d;--bad-bg:#3d1f1c;--bad-ink:#f2aaa2;--bad-line:#6b3530;--info-bg:#1d2c3d;--info-ink:#a9cdf2;--neutral-bg:#26303a;--neutral-ink:#b9c6d2;
+--tl-default:#7a6838;--tl-paid:#8a6a1e;--tl-pending:#4b3561;--tl-receipt:#2b4a6b;--tl-done:#3a4652;--ph-a:#161a1f;--ph-b:#1a1f25;--ph-ink:#7d756a;--ph-ink2:#6d655a;
 --head:"Barlow Condensed","Noto Sans SC",sans-serif;--body:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;--r:14px}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;overflow-x:clip}
+body:not(.staff){font-size:16px}
 a{color:var(--gold2)}
 button,input,select,textarea{font:inherit;color:inherit}
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 .wrap{max-width:1000px;margin:0 auto;padding:0 18px}
-.banner{background:#3a2c10;color:#f3d28c;font-size:13px;text-align:center;padding:7px 12px}
-header{position:sticky;top:0;z-index:20;background:rgba(13,15,18,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.banner{background:var(--warn-bg);color:var(--warn-ink);font-size:13px;text-align:center;padding:7px 12px}
+header{position:sticky;top:0;z-index:20;background:var(--header-bg);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .hbar{display:flex;align-items:center;gap:14px;height:60px}
-.brand{font-family:var(--head);font-weight:700;font-size:24px;letter-spacing:.14em;color:var(--ink);text-decoration:none;white-space:nowrap}
+.brand{font-family:var(--head);font-weight:700;font-size:24px;letter-spacing:.02em;color:var(--ink);text-decoration:none;white-space:nowrap;line-height:1.05}
 .brand b{color:var(--gold)}
-.brand small{display:block;font-size:10px;letter-spacing:.3em;color:var(--mute);font-weight:500;margin-top:-4px}
+.brand small{display:block;font-family:var(--body);font-size:11px;color:var(--mute);font-weight:400;letter-spacing:0}
 nav{display:flex;gap:4px;margin-left:auto;align-items:center}
 nav button{background:none;border:0;color:var(--mute);padding:8px 10px;border-radius:9px;cursor:pointer;font-size:14px}
 nav button.on{color:var(--ink);background:var(--card2)}
 .lang{border:1px solid var(--line)!important;font-size:12px!important;padding:5px 9px!important}
-.hero{padding:40px 0 22px;background:radial-gradient(1200px 400px at 70% -100px,rgba(201,168,92,.18),transparent)}
-.hero h1{font-family:var(--head);font-size:44px;line-height:1.05;margin:0 0 10px}
-.hero h1 span{color:var(--gold)}
-.hero p{color:var(--mute);max-width:580px;margin:0}
-.steps{display:flex;gap:6px;margin:22px 0 16px;flex-wrap:wrap}
-.steps div{flex:1;min-width:110px;font-size:12px;color:var(--mute);border-top:3px solid var(--line);padding-top:6px}
-.steps div.on{color:var(--gold2);border-color:var(--gold)}.steps div.done{color:var(--ink);border-color:#7a6838}
+.hero{padding:28px 0 6px}
+.hero-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px;align-items:center}
+.hero h1{font-family:var(--head);font-size:44px;line-height:1.08;margin:0 0 10px;overflow-wrap:break-word;min-width:0}
+.hero p{color:var(--mute);max-width:460px;margin:0}
+.hero .pics{border-radius:var(--r);aspect-ratio:16/9}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:22px 0 16px}
+.steps div{font-size:12px;color:var(--mute);border-top:3px solid var(--line);padding-top:6px}
+.steps div.on{color:var(--gold2);border-color:var(--gold)}.steps div.done{color:var(--ink);border-color:var(--gold-deep)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:16px}
+.card.flat{background:none;border:0;border-radius:0;padding:0;margin-bottom:22px}
 .card h2{font-family:var(--head);font-size:24px;margin:0 0 14px}
 .card h3{font-size:15px;margin:18px 0 10px;color:var(--gold2);font-weight:500}
 .grid{display:grid;gap:12px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
-@media(max-width:680px){.g2,.g3{grid-template-columns:minmax(0,1fr)}.hero h1{font-size:34px}nav button{padding:7px 6px;font-size:13px}.brand{font-size:20px}}
+@media(max-width:680px){.g2,.g3,.hero-in{grid-template-columns:minmax(0,1fr)}.hero-in{gap:18px}.hero h1{font-size:32px}nav button{padding:7px 6px;font-size:13px}.brand{font-size:20px}}
 .opt{background:var(--card2);border:1.5px solid var(--line);border-radius:12px;padding:0;cursor:pointer;text-align:left;width:100%;overflow:hidden;display:flex;flex-direction:column}
-.opt:hover{border-color:#57503c}.opt.sel{border-color:var(--gold);background:#231f15}.opt.dis{opacity:.45;cursor:not-allowed}
+.opt:hover{border-color:var(--gold-line)}.opt.sel{border-color:var(--gold);background:var(--sel-bg)}.opt.dis{opacity:.45;cursor:not-allowed}
 .opt .in{padding:14px 16px 16px}
-.opt .t{font-weight:700;font-size:16px}.opt .s{color:var(--mute);font-size:13px;margin-top:3px}
-.opt .p{font-family:var(--head);font-size:22px;color:var(--gold2);margin-top:8px}.opt .p small{font-family:var(--body);font-size:12px;color:var(--mute)}
-.pics{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;aspect-ratio:16/10;background:#0f1216}
+.opt .t{font-weight:700;font-size:17px}.opt .s{color:var(--mute);font-size:14px;margin-top:3px}
+.opt .p{font-family:var(--head);font-size:22px;color:var(--gold2);margin-top:8px}.opt .p small{font-family:var(--body);font-size:13px;color:var(--mute)}
+.pics{position:relative;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;aspect-ratio:16/10;background:var(--photo-bg);scrollbar-width:none}
+.pics::-webkit-scrollbar{display:none}
 .pics img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:start}
-.pics .pic{flex:0 0 100%;position:relative;scroll-snap-align:start}.pics .pic img{display:block}.illus{position:absolute;right:8px;bottom:8px;font-size:11px;padding:3px 8px;border-radius:6px;background:rgba(0,0,0,.6);color:#e8e2d0}
-.ph{flex:0 0 100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;color:#7d756a;font-size:12px;background:repeating-linear-gradient(135deg,#161a1f 0 14px,#1a1f25 14px 28px)}
-.ph b{font-family:var(--head);font-size:20px;letter-spacing:.1em;color:#6d655a}
-.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:var(--line);margin-top:8px}
-.tag.ok{background:#1d3a2b;color:#9fe0bd}.tag.mem{background:#2b2440;color:#cdbaf5}
-.promo{border-color:#57503c;background:#1d1a12}.chk{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;color:var(--mute)}.chk input{width:auto;margin-top:3px}
-.mytab td,.mytab th{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line);font-size:14px}.tag.no{background:#3d1f1c;color:#f2aaa2}.tag.test{background:#3a2c10;color:#f3d28c}
+.pics .pic{flex:0 0 100%;position:relative;scroll-snap-align:start}.pics .pic img{display:block}
+.illus{position:absolute;right:8px;bottom:8px;font-size:11px;padding:3px 8px;border-radius:6px;background:var(--scrim-soft);color:var(--on-scrim)}
+.pwrap{position:relative}
+.pnav{position:absolute;top:50%;width:34px;height:34px;margin-top:-17px;border-radius:99px;background:var(--scrim-soft);color:var(--on-scrim);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2}
+.pnav:hover{background:var(--scrim)}.pnav.prev{left:8px}.pnav.next{right:8px}.pnav svg{width:16px;height:16px}
+.pcount{position:absolute;left:8px;bottom:8px;font-size:11px;padding:3px 8px;border-radius:6px;background:var(--scrim-soft);color:var(--on-scrim);z-index:2}
+@media(hover:none){.pnav{display:none}}
+.ph{flex:0 0 100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;color:var(--ph-ink);font-size:12px;background:repeating-linear-gradient(135deg,var(--ph-a) 0 14px,var(--ph-b) 14px 28px)}
+.ph b{font-family:var(--head);font-size:20px;color:var(--ph-ink2)}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--line);margin-top:8px}
+.tag.ok{background:var(--ok-bg);color:var(--ok-ink)}.tag.mem{background:var(--sel-bg);color:var(--gold2)}
+.promo{border-color:var(--gold-line);background:var(--promo-bg)}.chk{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;color:var(--mute)}
+.chk input{width:18px;height:18px;flex:0 0 18px;margin-top:3px;accent-color:var(--gold)}
+.mytab td,.mytab th{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line);font-size:14px}.tag.no{background:var(--bad-bg);color:var(--bad-ink)}.tag.test{background:var(--warn-bg);color:var(--warn-ink)}
 label.f{display:block;font-size:13px;color:var(--mute);margin-bottom:5px}
-input,select,textarea{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:11px 12px;outline:none;font-size:16px}
+input,select,textarea{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px}
 input:focus,select:focus,textarea:focus{border-color:var(--gold)}
+input[type=file]{padding:8px;color:var(--mute)}
+input[type=file]::file-selector-button{font:inherit;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 12px;margin-right:10px;cursor:pointer}
 textarea{min-height:70px;resize:vertical}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .btn{background:var(--gold);color:var(--gold-ink);border:0;border-radius:11px;padding:12px 20px;font-weight:700;cursor:pointer;min-height:44px}
 .btn:hover{background:var(--gold2)}.btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
 .btn.sm{padding:7px 12px;font-size:13px;border-radius:9px;min-height:36px}
-.btn.bad{background:transparent;border:1px solid #6b3530;color:var(--bad)}.btn.ok{background:#2c6e4d;color:#fff}
+.btn.bad{background:transparent;border:1px solid var(--bad-line);color:var(--bad)}.btn.ok{background:var(--ok-solid);color:var(--white)}
 .actions{display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}
 .err{color:var(--bad);font-size:13px;margin-top:10px;min-height:1em}
 .note{color:var(--mute);font-size:13px}
+body:not(.staff) .note{font-size:14px}
 .sum{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;font-size:14px}.sum dt{color:var(--mute)}.sum dd{margin:0;overflow-wrap:anywhere}
 .total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
 .total b{font-family:var(--head);font-size:32px;color:var(--gold2)}
 .lines div{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:3px 0}
-.ref{font-family:var(--head);font-size:34px;letter-spacing:.08em;color:var(--gold2)}
+.ref{font-family:var(--head);font-size:34px;letter-spacing:.04em;color:var(--gold2)}
 .st{display:inline-block;font-size:12px;padding:3px 9px;border-radius:99px;white-space:nowrap}
-.st.paid{background:#3a2c10;color:#f3d28c}.st.confirmed{background:#1d3a2b;color:#9fe0bd}.st.done{background:#26303a;color:#b9c6d2}
-.st.receipt_uploaded{background:#1d2c3d;color:#a9cdf2}.st.cancelled,.st.expired{background:#3d1f1c;color:#f2aaa2}.st.pending_payment{background:#33243d;color:#d7b3f0}
+.st.paid{background:var(--warn-bg);color:var(--warn-ink)}.st.confirmed{background:var(--ok-bg);color:var(--ok-ink)}.st.done{background:var(--neutral-bg);color:var(--neutral-ink)}
+.st.receipt_uploaded{background:var(--info-bg);color:var(--info-ink)}.st.cancelled,.st.expired{background:var(--bad-bg);color:var(--bad-ink)}.st.pending_payment{background:var(--line);color:var(--ink)}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:22px 0 14px}
 .tabs button{background:var(--card);border:1px solid var(--line);color:var(--mute);border-radius:10px;padding:8px 14px;cursor:pointer}
 .tabs button.on{color:var(--gold-ink);background:var(--gold);border-color:var(--gold)}
@@ -85,16 +106,18 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 .bk .meta{color:var(--mute);font-size:13px;margin-top:4px;overflow-wrap:anywhere}.bk .meta b{color:var(--ink);font-weight:500}
 .bk .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .tl{position:relative;height:34px;background:var(--bg2);border-radius:8px;border:1px solid var(--line)}
-.tl .blk{position:absolute;top:3px;bottom:3px;border-radius:6px;background:#7a6838;color:#fff;font-size:11px;padding:2px 6px;overflow:hidden;white-space:nowrap}
-.tl .blk.confirmed{background:#2c6e4d}.tl .blk.paid{background:#8a6a1e}.tl .blk.pending_payment{background:#4b3561}.tl .blk.receipt_uploaded{background:#2b4a6b}.tl .blk.done{background:#3a4652}
+.tl .blk{position:absolute;top:3px;bottom:3px;border-radius:6px;background:var(--tl-default);color:var(--white);font-size:11px;padding:2px 6px;overflow:hidden;white-space:nowrap}
+.tl .blk.confirmed{background:var(--ok-solid)}.tl .blk.paid{background:var(--tl-paid)}.tl .blk.pending_payment{background:var(--tl-pending)}.tl .blk.receipt_uploaded{background:var(--tl-receipt)}.tl .blk.done{background:var(--tl-done)}
 .tlrow,.tlhead{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:8px}
 .tlhead{font-size:11px;color:var(--mute)}.tlhead .hrs{display:flex;justify-content:space-between}
 @media(max-width:680px){.tlrow,.tlhead{grid-template-columns:90px minmax(0,1fr)}}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
 .modal .box{background:var(--card);border:1px solid var(--line);border-radius:16px;max-width:440px;width:100%;padding:22px}
+.modal .box .help{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0 0;margin-top:16px}
 .pm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
 .pm button{background:var(--card2);border:1.5px solid var(--line);border-radius:10px;padding:12px 6px;cursor:pointer;font-size:13px}.pm button.sel{border-color:var(--gold)}
-footer{color:var(--mute);font-size:12px;padding:30px 0 40px;border-top:1px solid var(--line);margin-top:30px}
+footer{color:var(--mute);font-size:13px;padding:30px 0 40px;border-top:1px solid var(--line);margin-top:30px}
+.fcols{display:flex;flex-wrap:wrap;gap:14px 48px}.fcols b{color:var(--ink)}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .kpis div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}.kpis b{display:block;font-family:var(--head);font-size:28px;color:var(--gold2)}.kpis span{font-size:12px;color:var(--mute)}
 @media(max-width:680px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -103,23 +126,23 @@ footer{color:var(--mute);font-size:12px;padding:30px 0 40px;border-top:1px solid
 .stepper span{min-width:36px;text-align:center;font-weight:700;font-size:17px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{background:var(--card2);border:1.5px solid var(--line);border-radius:99px;padding:9px 14px;cursor:pointer;font-size:14px;min-height:40px}
-.chips button.sel{border-color:var(--gold);background:#231f15;color:var(--gold2)}
+.chips button.sel{border-color:var(--gold);background:var(--sel-bg);color:var(--gold2)}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .thumbs div{position:relative;width:96px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
 .thumbs img{width:100%;height:100%;object-fit:cover}
-.bank{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}.bank b{font-size:17px}.bank img{width:180px;max-width:100%;border-radius:8px;margin-top:10px;background:#fff}
+.bank{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}.bank b{font-size:17px}.bank img{width:180px;max-width:100%;border-radius:8px;margin-top:10px;background:var(--white)}
 .help{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:14px}
 .help .row{margin-top:6px}.help a{display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:9px;text-decoration:none}
-.thumbs button{position:absolute;top:2px;right:2px;background:rgba(0,0,0,.7);border:0;color:#fff;border-radius:6px;font-size:11px;padding:1px 6px;cursor:pointer}
+.thumbs button{position:absolute;top:2px;right:2px;background:var(--scrim);border:0;color:var(--white);border-radius:6px;font-size:11px;padding:1px 6px;cursor:pointer}
 .loading{padding:60px 0;text-align:center;color:var(--mute)}
 .scroll{overflow-x:auto}
-.otbox{margin-top:8px;padding:8px 10px;border:1px dashed var(--line,#333);border-radius:10px}
+.otbox{margin-top:8px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px}
 </style>
 </head>
 <body>
 <div class="banner" id="banner"></div>
 <header><div class="wrap hbar">
-  <a class="brand" href="#" id="home">M14 <b>FORCE</b><small>SDN BHD</small></a>
+  <a class="brand" href="#" id="home">M14 <b>FORCE</b><small>Sdn Bhd</small></a>
   <nav>
     <button data-v="book"></button>
     <button data-v="mine"></button>
@@ -151,6 +174,7 @@ const PURPOSES = {
 let lang = (()=>{ try{ return localStorage.getItem("m14b_lang")||"zh"; }catch(e){ return "zh"; } })();
 let models = [], S = null, staffMode = /^#(admin|staff)$/i.test(location.hash), view = staffMode ? "admin" : "book";
 const L = (zh,en) => lang==="zh" ? zh : en;
+const SEP = () => L("，",", ");
 const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = n => { const v=Number(n||0); return "RM "+v.toLocaleString("en-MY",v%1?{minimumFractionDigits:2,maximumFractionDigits:2}:{maximumFractionDigits:0}); };
 const $ = id => document.getElementById(id);
@@ -167,7 +191,7 @@ function photoUrl(path){
   return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl; }
 const isIllus=p=>String(p).includes("/ai-illustration/");
 function purposeName(k){ const p=PURPOSES[k]; return p? L(p[0],p[1]) : k; }
-function statusLabel(s){ return {pending_payment:L("等待付款","Awaiting payment"),receipt_uploaded:L("已上传付款单 · 待核对","Receipt uploaded · to check"),paid:L("已付款 · 待确认","Paid · to confirm"),confirmed:L("已确认","Confirmed"),
+function statusLabel(s){ return {pending_payment:L("等待付款","Awaiting payment"),receipt_uploaded:L("已上传付款单，待核对","Receipt uploaded, to check"),paid:L("已付款，待确认","Paid, to confirm"),confirmed:L("已确认","Confirmed"),
   done:L("已完成","Completed"),cancelled:L("已取消","Cancelled"),expired:L("付款超时","Payment timed out")}[s]||s; }
 function errText(e){
   const m=(e&&e.message)||String(e);
@@ -180,9 +204,12 @@ function errText(e){
   return L("出错了：","Error: ")+m;
 }
 function pics(list, label){
-  if(list&&list.length) return `<div class="pics">${list.map(p=>`<div class="pic"><img loading="lazy" src="${esc(photoUrl(p))}" alt="${esc(label)}">${isIllus(p)?`<span class="illus">示意图 / Illustration only</span>`:""}</div>`).join("")}</div>`;
-  return `<div class="pics"><div class="ph"><b>M14 FORCE</b>${L("照片待上传","Photo coming soon")}</div></div>`;
+  if(!list||!list.length) return "";
+  const n=list.length, chev=d=>`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return `<div class="pwrap"><div class="pics" data-n="${n}">${list.map(p=>`<div class="pic"><img loading="lazy" src="${esc(photoUrl(p))}" alt="${esc(label)}">${isIllus(p)?`<span class="illus">示意图 / Illustration only</span>`:""}</div>`).join("")}</div>${n>1?`<span class="pcount">1 / ${n}</span><span class="pnav prev" data-act="pic" data-v="-1" title="${L("上一张","Previous photo")}">${chev("M10 3 5 8l5 5")}</span><span class="pnav next" data-act="pic" data-v="1" title="${L("下一张","Next photo")}">${chev("m6 3 5 5-5 5")}</span>`:""}</div>`;
 }
+document.addEventListener("scroll", ev=>{ const el=ev.target; if(!el.classList||!el.classList.contains("pics")) return;
+  const c=el.parentElement&&el.parentElement.querySelector(".pcount"); if(c) c.textContent=`${Math.round(el.scrollLeft/el.clientWidth)+1} / ${el.dataset.n}`; }, true);
 function csNums(){ return (S&&S.cs_phones||[]).map(n=>String(n).replace(/\D/g,"")).filter(n=>n.length>=9); }
 function helpBox(){
   const ns=csNums(); if(!ns.length) return "";
@@ -203,21 +230,21 @@ function carHourly(m,H,area){ let t=0; const cap=dayCap(area), r=Number(m.rate_h
 function priceOf(f){
   const lines=[]; let total=0; const day=f.service==="car"&&f.plan==="day";
   if(f.service==="car"&&f.model){ const m=model(f.model);
-    if(day){ const a=f.days*Number(m.day_rate); total+=a; lines.push([`${modelName(f.model)} · ${L("包天","Day hire")} ${money(m.day_rate)} × ${f.days} ${L("天","day(s)")} (${areaName(f.area)}${L(`，每天含 ${dayCap(f.area)} 小时`,`, up to ${dayCap(f.area)} h a day`)})`,a]); }
+    if(day){ const a=f.days*Number(m.day_rate); total+=a; lines.push([`${modelName(f.model)}${SEP()}${L("包天","Day hire")} ${money(m.day_rate)} × ${f.days} ${L("天","day(s)")} (${areaName(f.area)}${L(`，每天含 ${dayCap(f.area)} 小时`,`, up to ${dayCap(f.area)} h a day`)})`,a]); }
     else { const full=Number(m.rate_hour)*f.hours, a=carHourly(m,f.hours,f.area); total+=a;
-      lines.push([`${modelName(f.model)} · ${money(m.rate_hour)} × ${f.hours} ${L("小时","h")}${a<full?L("（已按较便宜的包天价计算）"," (charged at the cheaper day rate)"):""}`,a]); } }
+      lines.push([`${modelName(f.model)}${SEP()}${money(m.rate_hour)} × ${f.hours} ${L("小时","h")}${a<full?L("（已按较便宜的包天价计算）"," (charged at the cheaper day rate)"):""}`,a]); } }
   if(f.guards>0&&f.service==="guard"&&(f.plan==="day"||f.plan==="night")){
     if(f.plan==="night"){ const n=gNight(f.area), d=gRet(f.area); if(n==null||d==null) return {lines,total:null};
-      const a=(n+d)*f.guards; total+=a; lines.push([`${L("保镖过夜","Bodyguard overnight")} × ${f.guards} · ${L("第1天过夜","night")} ${money(n)} + ${L("第2天回程","return day")} ${money(d)} (${areaName(f.area)})`,a]); }
+      const a=(n+d)*f.guards; total+=a; lines.push([`${L("保镖过夜","Bodyguard overnight")} × ${f.guards}${SEP()}${L("第1天过夜","night")} ${money(n)} + ${L("第2天回程","return day")} ${money(d)} (${areaName(f.area)})`,a]); }
     else { const d=gDay(f.area); if(d==null) return {lines,total:null};
-      const a=d*f.guards*f.days; total+=a; lines.push([`${L("保镖","Bodyguard")} × ${f.guards} × ${f.days} ${L("天","day(s)")} · ${money(d)} / ${S.guard_shift_hours}${L("小时","h")} (${areaName(f.area)})`,a]); }
+      const a=d*f.guards*f.days; total+=a; lines.push([`${L("保镖","Bodyguard")} × ${f.guards} × ${f.days} ${L("天","day(s)")}${SEP()}${money(d)} / ${S.guard_shift_hours}${L("小时","h")} (${areaName(f.area)})`,a]); }
     return {lines,total};
   }
   if(f.guards>0&&day&&gDay(f.area)!=null){ const d=gDay(f.area), a=d*f.guards*f.days; total+=a;
-    lines.push([`${L("保镖","Bodyguard")} × ${f.guards} × ${f.days} ${L("天","day(s)")} · ${money(d)} / ${S.guard_shift_hours}${L("小时","h")}`,a]); return {lines,total}; }
+    lines.push([`${L("保镖","Bodyguard")} × ${f.guards} × ${f.days} ${L("天","day(s)")}${SEP()}${money(d)} / ${S.guard_shift_hours}${L("小时","h")}`,a]); return {lines,total}; }
   const gh=day?dayCap(f.area):f.hours, gm=day?f.days:1;
   if(f.guards>0){ const ot=Math.max(0,gh-S.guard_shift_hours), a=guardEach(gh)*f.guards*gm; total+=a;
-    lines.push([`${L("保镖","Bodyguard")} × ${f.guards}${day?` × ${f.days} ${L("天","day(s)")}`:""} · ${money(S.guard_shift)} / ${S.guard_shift_hours}${L("小时","h")}${ot?` + OT ${ot}${L("小时","h")} × ${money(S.guard_ot)}`:""}`,a]); }
+    lines.push([`${L("保镖","Bodyguard")} × ${f.guards}${day?` × ${f.days} ${L("天","day(s)")}`:""}${SEP()}${money(S.guard_shift)} / ${S.guard_shift_hours}${L("小时","h")}${ot?` + OT ${ot}${L("小时","h")} × ${money(S.guard_ot)}`:""}`,a]); }
   return {lines,total};
 }
 
@@ -234,7 +261,8 @@ function render(){
   $("banner").style.display = "none";
   document.querySelectorAll("nav button[data-v]").forEach(b=>{ b.classList.toggle("on",b.dataset.v===view); if(b.dataset.v==="admin") b.style.display=staffMode?"":"none"; b.textContent={book:L("预订","Book"),mine:L("我的预订","My booking"),admin:L("管理","Admin")}[b.dataset.v]; });
   $("langbtn").textContent = lang==="zh"?"EN":"中文";
-  $("foot").innerHTML = `<b>M14 Force Sdn Bhd</b> · ${L("保镖与豪华车服务 · 马来西亚","Bodyguard & luxury car services · Malaysia")}<br>SSM: ${S&&S.company_ssm?esc(S.company_ssm):`<i>${L("待填写","to be added")}</i>`}${csNums().length?`<br>${L("客服","Customer service")}: ${csNums().map(n=>`<a href="https://wa.me/${n}" target="_blank" rel="noopener">+${n}</a>`).join(" · ")}`:""}${/(^|\.)m14force\.com$/.test(location.hostname)?`<br><a href="/staff/">${L("员工打卡登录","Staff clock-in")}</a>`:""}`;
+  document.body.classList.toggle("staff", view==="admin");
+  $("foot").innerHTML = `<div class="fcols"><div><b>M14 Force Sdn Bhd</b><br>${L("保镖与豪华车服务，马来西亚","Bodyguard and luxury car services, Malaysia")}${S&&S.company_ssm?`<br>SSM ${esc(S.company_ssm)}`:""}</div>${csNums().length?`<div>${L("客服","Customer service")}<br>${csNums().map(n=>`<a href="https://wa.me/${n}" target="_blank" rel="noopener">+${n}</a>`).join("<br>")}</div>`:""}${/(^|\.)m14force\.com$/.test(location.hostname)?`<div><a href="/staff/">${L("员工打卡登录","Staff clock-in")}</a></div>`:""}</div>`;
   document.title = "M14 Force "+L("预订","Booking");
   const app=$("app");
   if(!S){ app.innerHTML=`<div class="loading">${L("载入中…","Loading…")}</div>`; return; }
@@ -258,26 +286,26 @@ async function refreshAvail(){
 function viewBook(){
   if(step===5) return viewDone();
   const names=[L("选择服务","Service"),L("时间和地点","Time & place"),L("联系资料","Your details"),L("确认并付款","Review & pay")];
-  return `<section class="hero"><div class="wrap"><h1>${L("安全出行，<span>尊贵礼遇</span>","Arrive safely, <span>travel in class</span>")}</h1>
-   <p>${L("专业保镖与豪华 MPV 包车。网上选好车和时间，转账付款后上传付款单，我们核对后联系您确认。","Professional bodyguards and luxury MPV charter. Choose online, pay by bank transfer, upload the receipt, and we confirm with you.")}</p></div></section>
+  const allPics=[...new Set([...models.flatMap(m=>m.photos||[]),...(S.guard_photos||[])])];
+  return `${step===1?`<section class="hero"><div class="wrap hero-in"><div><h1>${L("保镖和豪华 MPV 包车，网上预订","Bodyguards and luxury MPV hire, booked online")}</h1>
+   <p>${L("选好服务和时间，银行转账付款，我们在 WhatsApp 确认。","Choose a service and time, pay by bank transfer, and we confirm on WhatsApp.")}</p></div>${pics(allPics,L("M14 Force 车辆","M14 Force vehicle"))}</div></section>`:""}
    <div class="wrap"><div class="steps">${names.map((n,i)=>`<div class="${i+1===step?"on":i+1<step?"done":""}">${i+1}. ${n}</div>`).join("")}</div>
    ${step===1?promoBox():""}${step===1?stepService():step===2?stepDetails():step===3?stepContact():stepReview()}${helpBox()}</div>`;
 }
 function stepService(){
   const minRate=Math.min(...models.map(m=>Number(m.rate_hour))), dr=models.map(m=>Number(m.day_rate)).filter(x=>x>0), minDay=dr.length?Math.min(...dr):0;
-  const carPics=[...new Set(models.flatMap(m=>m.photos||[]))];
-  return `<div class="card"><h2>${L("您需要什么服务？","What do you need?")}</h2>
+  return `<div class="card flat"><h2>${L("您需要什么服务？","What do you need?")}</h2>
    <p class="note" style="margin-top:-6px">${L("可以只选一项，也可以两项都选（豪华车 + 保镖，一次预订、一次付款）。","Pick one, or both (luxury car + bodyguards in one booking and one payment).")}${Number(S.sst_pct)>0?" "+L(`以下价格另加 SST ${+S.sst_pct}%。`,`Prices below are before ${+S.sst_pct}% SST.`):""}</p><div class="grid g2">
-   <button class="opt ${F.wantCar?"sel":""}" data-act="svc" data-v="car">${pics(carPics,L("豪华车","Luxury car"))}<div class="in">
+   <button class="opt ${F.wantCar?"sel":""}" data-act="svc" data-v="car"><div class="in">
     <div class="t">${L("豪华车包车","Luxury car charter")}</div><div class="s">${L(`Alphard / Vellfire 附专业司机，按小时计，最少 ${S.car_min_hours} 小时。可加保镖。`,`Alphard / Vellfire with professional driver, by the hour, minimum ${S.car_min_hours} hours. Bodyguards can be added.`)}</div>
-    <div class="p">${L("从","From")} ${money(minRate)} <small>/ ${L("小时","hour")}${minDay?` · ${L("包天","or")} ${money(minDay)} / ${L("天","day")}`:""}</small></div>${F.wantCar?`<span class="tag ok">✓ ${L("已选","Selected")}</span>`:""}</div></button>
-   <button class="opt ${F.wantGuard?"sel":""}" data-act="svc" data-v="guard">${pics(S.guard_photos,L("保镖","Bodyguard"))}<div class="in">
+    <div class="p">${L("从","From")} ${money(minRate)} <small>/ ${L("小时","hour")}${minDay?`${SEP()}${L("包天","or")} ${money(minDay)} / ${L("天","day")}`:""}</small></div>${F.wantCar?`<span class="tag ok">${L("已选","Selected")}</span>`:""}</div></button>
+   <button class="opt ${F.wantGuard?"sel":""}" data-act="svc" data-v="guard"><div class="in">
     <div class="t">${L("保镖服务","Bodyguard service")}</div><div class="s">${L("专业保镖随行，适合商务行程、活动和贵宾接待。","Professional bodyguards for business trips, events and VIP guests.")}</div>
-    <div class="p">${money(S.guard_shift)} <small>/ ${L(`人 / ${S.guard_shift_hours} 小时，加时每小时 ${money(S.guard_ot)}`,`person / ${S.guard_shift_hours}h, ${money(S.guard_ot)} per extra hour`)}${gNight("kv")!=null?` · ${L("过夜","overnight")} ${money(gNight("kv"))} + ${money(gRet("kv"))}`:""}</small></div>${F.wantGuard?`<span class="tag ok">✓ ${L("已选","Selected")}</span>`:""}</div></button>
+    <div class="p">${money(S.guard_shift)} <small>/ ${L(`人 / ${S.guard_shift_hours} 小时，加时每小时 ${money(S.guard_ot)}`,`person / ${S.guard_shift_hours}h, ${money(S.guard_ot)} per extra hour`)}${gNight("kv")!=null?`${SEP()}${L("过夜","overnight")} ${money(gNight("kv"))} + ${money(gRet("kv"))}`:""}</small></div>${F.wantGuard?`<span class="tag ok">${L("已选","Selected")}</span>`:""}</div></button>
   </div><div class="actions"><span></span><button class="btn" data-act="to2">${L("下一步","Next")}</button></div></div>`;
 }
 function guardPlans(){
-  const pl=F.plan, chip=(v,t)=>{ const ok=gPlanAny(v); return `<button class="${pl===v?"sel":""}" data-act="plan" data-v="${v}" ${ok?"":"disabled"} ${ok?"":'style="opacity:.45"'}>${t}${ok?"":` · ${L("价格待定","price coming")}`}</button>`; };
+  const pl=F.plan, chip=(v,t)=>{ const ok=gPlanAny(v); return `<button class="${pl===v?"sel":""}" data-act="plan" data-v="${v}" ${ok?"":"disabled"} ${ok?"":'style="opacity:.45"'}>${t}${ok?"":`${L("（价格待定）"," (price coming)")}`}</button>`; };
   const ok=gPlanOk(pl,F.area), otl=L(`超过的时间按保镖打卡算，每小时 ${money(S.guard_ot)}，事后收。`,`Time past that is counted from the bodyguard's clock-in at ${money(S.guard_ot)} an hour and collected afterwards.`);
   return `<h3>${L("计费方式","How to book")}</h3><div class="chips">${chip("day",L(`按天（每天 ${S.guard_shift_hours} 小时）`,`By the day (${S.guard_shift_hours} h a day)`))}${chip("night",L("过夜","Overnight"))}</div>
    <div class="chips" style="margin-top:8px"><button class="${F.area!=="out"?"sel":""}" data-act="area" data-v="kv">${L("吉隆坡区","Klang Valley")}</button><button class="${F.area==="out"?"sel":""}" data-act="area" data-v="out">${L("出坡 / 外坡","Outstation")}</button></div>
@@ -292,15 +320,15 @@ function stepDetails(){
      const free=avail?avail[m.code]:undefined, known=free!==undefined, ok=!known||free>0;
      return `<button class="opt ${F.model===m.code?"sel":""} ${ok?"":"dis"}" data-act="model" data-v="${esc(m.code)}" ${ok?"":"disabled"}>${pics(m.photos,L(m.name_zh,m.name_en))}<div class="in">
       <div class="t">${esc(L(m.name_zh,m.name_en))}</div><div class="s">${L("最多","Up to")} ${m.seats} ${L("位乘客","passengers")}</div>
-      <div class="p">${F.plan==="day"&&m.day_rate?`${money(m.day_rate)} <small>/ ${L("天","day")}</small>`:`${money(m.rate_hour)} <small>/ ${L("小时","hour")}${m.day_rate?` · ${money(m.day_rate)} / ${L("天","day")}`:""}</small>`}</div>
+      <div class="p">${F.plan==="day"&&m.day_rate?`${money(m.day_rate)} <small>/ ${L("天","day")}</small>`:`${money(m.rate_hour)} <small>/ ${L("小时","hour")}${m.day_rate?`${SEP()}${money(m.day_rate)} / ${L("天","day")}`:""}</small>`}</div>
       <span class="tag ${!known?"":ok?"ok":"no"}">${!known?L("查询中…","Checking…"):ok?L(`这个时间有 ${free} 辆空车`,`${free} available at this time`):L("这个时间已订满","Fully booked at this time")}</span></div></button>`;}).join("")}</div>` : "";
-  return `<div class="card"><h2>${L("时间和地点","Time & place")}</h2>
+  return `<div class="card flat"><h2>${L("时间和地点","Time & place")}</h2>
    <h3 style="margin-top:0">${L("用途","Purpose")}</h3>
    <div class="chips">${Object.keys(PURPOSES).map(k=>`<button class="${F.purpose===k?"sel":""}" data-act="purpose" data-v="${k}">${purposeName(k)}</button>`).join("")}</div>
    ${F.purpose?`<div style="margin-top:10px"><label class="f">${F.purpose==="other"?L("请说明用途（必填）","Please describe (required)"):L("补充说明（可选，例如航班号、活动名称）","Details (optional, e.g. flight number, event name)")}</label><input id="pnote" value="${esc(F.purpose_note)}" maxlength="300"></div>`:""}
    ${F.service==="car"?`<h3>${L("计费方式","How to book")}</h3>
    <div class="chips"><button class="${F.plan!=="day"?"sel":""}" data-act="plan" data-v="hour">${L("按小时","By the hour")}</button><button class="${F.plan==="day"?"sel":""}" data-act="plan" data-v="day">${L("包天","By the day")}</button></div>
-   <div class="chips" style="margin-top:8px"><button class="${F.area!=="out"?"sel":""}" data-act="area" data-v="kv">${L(`吉隆坡区 · 每天含 ${S.day_hours_kv} 小时`,`Klang Valley · up to ${S.day_hours_kv} h a day`)}</button><button class="${F.area==="out"?"sel":""}" data-act="area" data-v="out">${L(`出外坡 · 每天含 ${S.day_hours_out} 小时`,`Outstation · up to ${S.day_hours_out} h a day`)}</button></div>
+   <div class="chips" style="margin-top:8px"><button class="${F.area!=="out"?"sel":""}" data-act="area" data-v="kv">${L(`吉隆坡区（每天含 ${S.day_hours_kv} 小时）`,`Klang Valley (up to ${S.day_hours_kv} h a day)`)}</button><button class="${F.area==="out"?"sel":""}" data-act="area" data-v="out">${L(`出外坡（每天含 ${S.day_hours_out} 小时）`,`Outstation (up to ${S.day_hours_out} h a day)`)}</button></div>
    <p class="note">${F.plan==="day"?L(`包天价每天一个价钱，车和司机最多用 ${dayCap(F.area)} 小时；超过的时间按每小时价钱另算，由客服确认。`,`A day is one price for up to ${dayCap(F.area)} hours of car and driver. Extra hours are charged at the hourly rate, confirmed by customer service.`)
      :L("按小时计算；如果按小时比包天贵，系统会自动用较便宜的包天价。","Charged by the hour; if that comes to more than a day rate, the cheaper day rate is used automatically.")}</p>`:guardPlans()}
    <h3>${L("日期和时间","Date & time")}</h3>
@@ -339,16 +367,16 @@ function toContact(){
 }
 function stepContact(){
   if(!cust.checked){ checkCust().then(render); return `<div class="loading">${L("载入中…","Loading…")}</div>`; }
-  if(!cust.profile&&!F.guest&&!F.auth) return `<div class="card"><h2>${L("联系资料","Your details")}</h2>
+  if(!cust.profile&&!F.guest&&!F.auth) return `<div class="card flat"><h2>${L("联系资料","Your details")}</h2>
    <p class="note">${L("要注册会员，还是以访客继续？会员有时会有专属优惠。","Sign up as a member, or continue as a guest? Members sometimes get special promotions.")}</p>
    <div class="grid g2"><button class="opt" data-act="custpick" data-v="signup"><div class="in"><div class="t">${L("注册 / 登入会员","Sign up / sign in")}</div><div class="s">${L("在一个地方看所有预订，享会员优惠。","See all your bookings in one place and get member promotions.")}</div></div></button>
    <button class="opt" data-act="custpick" data-v="guest"><div class="in"><div class="t">${L("以访客继续","Continue as guest")}</div><div class="s">${L("不用帐号。用预订编号和手机号码查看预订。","No account. Look up your booking with its number and your phone.")}</div></div></button></div>
    <div class="actions"><button class="btn ghost" data-act="to2b">${L("上一步","Back")}</button><span></span></div></div>`;
   if(!cust.profile&&F.auth) return authBox()+`<div class="actions"><button class="btn ghost" data-act="to2b">${L("上一步","Back")}</button><button class="btn ghost" data-act="custpick" data-v="guest">${L("改为以访客继续","Continue as guest instead")}</button></div>`;
   if(cust.profile){ F.name=F.name||cust.profile.name; F.phone=F.phone||("+"+cust.profile.phone); F.email=F.email||cust.profile.email||""; }
-  const who=cust.profile?`<p class="note">${L("会员：","Member: ")}<b style="color:var(--ink)">${esc(cust.profile.name)}</b> · ${L("这个预订会存进您的会员帐号。","This booking is saved to your account.")} <a href="#" data-act="custout">${L("登出","Sign out")}</a></p>`
+  const who=cust.profile?`<p class="note">${L("会员：","Member: ")}<b style="color:var(--ink)">${esc(cust.profile.name)}</b>${SEP()}${L("这个预订会存进您的会员帐号。","This booking is saved to your account.")} <a href="#" data-act="custout">${L("登出","Sign out")}</a></p>`
     :`<p class="note">${L("以访客预订。","Booking as a guest.")} <a href="#" data-act="custpick" data-v="signup">${L("改为注册 / 登入会员","Sign up or sign in instead")}</a></p>`;
-  return `<div class="card"><h2>${L("联系资料","Your details")}</h2>${who}<div class="grid g2">
+  return `<div class="card flat"><h2>${L("联系资料","Your details")}</h2>${who}<div class="grid g2">
    <div><label class="f">${L("姓名","Full name")}</label><input id="name" maxlength="120" autocomplete="name" value="${esc(F.name)}"></div>
    <div><label class="f">${L("手机号码（WhatsApp）","Phone (WhatsApp)")}</label><input id="phone" type="tel" maxlength="40" autocomplete="tel" value="${esc(F.phone)}" placeholder="+60 12-345 6789"></div>
    <div><label class="f">${L("电邮（可选）","Email (optional)")}</label><input id="email" type="email" maxlength="160" autocomplete="email" value="${esc(F.email)}"></div>
@@ -365,15 +393,15 @@ function toReview(){
 function summary(b){
   return `<dl class="sum">
    <dt>${L("服务","Service")}</dt><dd>${svcLabel(b.service,b.guards)}</dd>
-   ${(b.service==="car"&&b.area)||(b.plan&&b.plan!=="hour")?`<dt>${L("方案","Plan")}</dt><dd>${planLabel(b)}${b.area?" · "+areaName(b.area):""}</dd>`:""}
-   <dt>${L("用途","Purpose")}</dt><dd>${esc(purposeName(b.purpose))}${b.purpose_note?" · "+esc(b.purpose_note):""}</dd>
+   ${(b.service==="car"&&b.area)||(b.plan&&b.plan!=="hour")?`<dt>${L("方案","Plan")}</dt><dd>${planLabel(b)}${b.area?SEP()+areaName(b.area):""}</dd>`:""}
+   <dt>${L("用途","Purpose")}</dt><dd>${esc(purposeName(b.purpose))}${b.purpose_note?SEP()+esc(b.purpose_note):""}</dd>
    ${b.model?`<dt>${L("车型","Car")}</dt><dd>${esc(modelName(b.model))}</dd>`:""}
    ${b.guards>0?`<dt>${L("保镖","Bodyguards")}</dt><dd>${b.guards}</dd>`:""}
    <dt>${L("时间","Time")}</dt><dd>${fmt(b.s)} – ${hhmm(b.e)} (${b.hours} ${L("小时","h")})</dd>
    <dt>${b.service==="car"?L("接载","Pickup"):L("地点","Location")}</dt><dd>${esc(b.pickup)}</dd>
    ${b.dest?`<dt>${L("目的地","Destination")}</dt><dd>${esc(b.dest)}</dd>`:""}
    ${b.notes?`<dt>${L("备注","Notes")}</dt><dd>${esc(b.notes)}</dd>`:""}
-   <dt>${L("联系人","Contact")}</dt><dd>${esc(b.name)} · ${esc(b.phone)}</dd></dl>`;
+   <dt>${L("联系人","Contact")}</dt><dd>${esc(b.name)}${SEP()}${esc(b.phone)}</dd></dl>`;
 }
 let quote=null, quoteKey="";
 function needQuote(){
@@ -391,11 +419,11 @@ function stepReview(){
   const lines=[...p0.lines]; if(disc>0) lines.push([L("优惠：","Promotion: ")+(quote.promo||""),-disc]);
   if(tax>0){ lines.push([L("小计","Subtotal"),sub,1]); lines.push([`SST ${+rate}%`,tax]); }
   const p={lines,total:quote?Number(quote.total):sub+tax};
-  return `<div class="card"><h2>${L("确认预订","Review your booking")}</h2>${summary({...F,s,e:s+F.hours*36e5})}
+  return `<div class="card flat"><h2>${L("确认预订","Review your booking")}</h2>${summary({...F,s,e:s+F.hours*36e5})}
    <h3>${L("价格","Price")}</h3><div class="lines">${p.lines.map(([t,a,sep])=>`<div${sep?' style="border-top:1px solid var(--line);padding-top:6px;margin-top:4px"':""}><span>${esc(t)}</span><span>${a<0?"− "+money(-a):money(a)}</span></div>`).join("")}</div>
    <div class="total"><span>${L("总额（预先付款）","Total (paid upfront)")}</span><b>${money(p.total)}</b></div>
    <form id="codef" class="row" style="margin-top:10px"><input id="pcode" maxlength="20" placeholder="${L("优惠码（如有）","Promo code (if any)")}" value="${esc(F.code||"")}" style="flex:1;min-width:160px;text-transform:uppercase"><button class="btn ghost sm">${L("使用","Apply")}</button></form>
-   ${F.code&&quote&&quote.code_ok===false?`<p class="err">${L("优惠码无效或已过期。","That promo code isn't valid or has ended.")}</p>`:F.code&&quote&&quote.code_ok?`<p class="note" style="color:#9fe0bd">${L("优惠码已使用。","Promo code applied.")}</p>`:""}
+   ${F.code&&quote&&quote.code_ok===false?`<p class="err">${L("优惠码无效或已过期。","That promo code isn't valid or has ended.")}</p>`:F.code&&quote&&quote.code_ok?`<p class="note" style="color:var(--ok-ink)">${L("优惠码已使用。","Promo code applied.")}</p>`:""}
    ${!cust.profile?`<p class="note">${L("会员有时有专属优惠。","Members sometimes get special promotions.")} <a href="#" data-act="custpick" data-v="signup">${L("注册 / 登入","Sign up / sign in")}</a></p>`:""}
    <p class="note">${L(`按“下一步”后会为您保留 ${S.hold_min} 分钟。请在这段时间内转账到公司户口，并上传付款单。我们核对后通过 WhatsApp 确认。`,`After you press Next we hold it for ${S.hold_min} minutes. Transfer to our company account in that time and upload the receipt. We confirm on WhatsApp once checked.`)}</p>
    <div class="err" id="err"></div>
@@ -416,7 +444,7 @@ function openPay(){
   const bankOk = S.bank_name && S.bank_account_no;
   $("modal").innerHTML=`<div class="modal"><div class="box" style="max-height:90vh;overflow:auto">
    <h2 style="font-family:var(--head);margin:0 0 4px">${L("转账付款","Pay by bank transfer")} ${money(holdRef.total)}</h2>
-   <p class="note">${L("预订编号","Booking")} <b style="color:var(--ink)">${esc(holdRef.ref)}</b> · ${L("保留到","held until")} ${hhmm(holdRef.until)}</p>
+   <p class="note">${L("预订编号","Booking")} <b style="color:var(--ink)">${esc(holdRef.ref)}</b>${SEP()}${L("保留到","held until")} ${hhmm(holdRef.until)}</p>
    ${bankOk?`<div class="bank"><div class="note">${L("银行","Bank")}</div><b>${esc(S.bank_name)}</b>
      <div class="note" style="margin-top:6px">${L("户口名称","Account name")}</div><b>${esc(S.bank_account_name||"")}</b>
      <div class="note" style="margin-top:6px">${L("户口号码","Account number")}</div><b style="letter-spacing:.05em">${esc(S.bank_account_no)}</b></div>
@@ -466,7 +494,7 @@ async function checkCust(){
 async function loadPromos(){ const {data}=await sb.rpc("bk_current_promos"); promos=data||[]; render(); }
 const svcName=x=>x==="car"?L("包车","car charter"):L("保镖","bodyguards");
 function promoLine(p){ const off=p.kind==="percent"?`${+p.value}% ${L("折扣","off")}`:`${L("减","")} RM ${+p.value}${L(""," off")}`;
-  return `<b>${esc(p.name)}</b> · ${off} · ${p.services.map(svcName).join(" / ")}${p.ends_on?` · ${L("到","until")} ${esc(p.ends_on)}`:""}`; }
+  return `<b>${esc(p.name)}</b>${SEP()}${off}${SEP()}${p.services.map(svcName).join(" / ")}${p.ends_on?`${SEP()}${L("到","until")} ${esc(p.ends_on)}`:""}`; }
 function promoBox(){
   if(!cust.checked){ checkCust().then(render); return ""; }
   if(promos===null){ loadPromos(); return ""; }
@@ -485,17 +513,17 @@ function authBox(){
    <label class="f" style="margin-top:10px">${L("密码","Password")}${su?L("（最少 6 个字）"," (at least 6 characters)"):""}</label><input id="cu_pw" type="password" autocomplete="${su?"new-password":"current-password"}">
    ${su?`<label class="chk"><input id="cu_mk" type="checkbox"><span>${L("我愿意通过 WhatsApp 或电邮收到 M14 Force 的优惠消息。可以随时在“我的预订”取消。","I'd like to get M14 Force promotions by WhatsApp or email. I can turn this off any time under “My booking”.")}</span></label>`:""}
    <div class="err" id="cuerr">${esc(custMsg)}</div>
-   <button class="btn" style="margin-top:12px;width:100%">${su?L("注册","Sign up"):L("登入","Sign in")}</button></form>
-   <p class="note" style="margin-top:10px">${su?L("已经是会员？","Already a member? "):L("还不是会员？","Not a member yet? ")}<a href="#" data-act="custmode" data-v="${su?"login":"signup"}">${su?L("登入","Sign in"):L("注册","Sign up")}</a>${su?"":` · ${L("忘记密码请联系客服。","Forgot your password? Contact customer service.")}`}</p></div>`;
+   <div class="actions" style="margin-top:12px"><span></span><button class="btn">${su?L("注册","Sign up"):L("登入","Sign in")}</button></div></form>
+   <p class="note" style="margin-top:10px">${su?L("已经是会员？","Already a member? "):L("还不是会员？","Not a member yet? ")}<a href="#" data-act="custmode" data-v="${su?"login":"signup"}">${su?L("登入","Sign in"):L("注册","Sign up")}</a>${su?"":`<br>${L("忘记密码请联系客服。","Forgot your password? Contact customer service.")}`}</p></div>`;
 }
 const custErr=c=>({exists:L("这个手机号码已经注册了，请直接登入。","This phone number is already registered. Please sign in."),phone:L("请填写正确的手机号码。","Please enter a valid phone number."),
   name:L("请填写姓名。","Please enter your name."),password:L("密码最少 6 个字。","Password needs at least 6 characters."),email:L("电邮格式不对。","That email doesn't look right."),
   busy:L("现在注册的人太多，请过几分钟再试。","Too many sign-ups right now. Please try again in a few minutes.")})[c]||L("出错了，请再试一次。","Something went wrong. Please try again.");
 async function loadMy(){ const [a,r]=await Promise.all([sb.rpc("bk_my_bookings"),sb.rpc("bk_my_receipts")]); myList=a.error?[]:(a.data||[]); myRc=r.error?[]:(r.data||[]); render(); }
 function myCard(b,i){ const s=Date.parse(b.start_at), e=Date.parse(b.end_at);
-  return `<div class="bk"><div class="top"><div><div class="who">${esc(b.ref)}</div><div class="meta">${fmt(s)} – ${hhmm(e)} · ${b.hours}${L("小时","h")}</div></div>
-   <div style="text-align:right"><span class="st ${b.status}">${statusLabel(b.status)}</span><div class="meta">${money(b.price)}${Number(b.discount)>0?` · ${L("已省","saved")} ${money(b.discount)}`:""}</div></div></div>
-   <div class="meta">${b.service==="car"?esc(modelName(b.model)):L("保镖服务","Bodyguard service")}${b.guards>0?` · ${L("保镖","Bodyguards")} ${b.guards}`:""} · ${esc(purposeName(b.purpose))}</div>
+  return `<div class="bk"><div class="top"><div><div class="who">${esc(b.ref)}</div><div class="meta">${fmt(s)} – ${hhmm(e)}${SEP()}${b.hours}${L("小时","h")}</div></div>
+   <div style="text-align:right"><span class="st ${b.status}">${statusLabel(b.status)}</span><div class="meta">${money(b.price)}${Number(b.discount)>0?`${SEP()}${L("已省","saved")} ${money(b.discount)}`:""}</div></div></div>
+   <div class="meta">${b.service==="car"?esc(modelName(b.model)):L("保镖服务","Bodyguard service")}${b.guards>0?`${SEP()}${L("保镖","Bodyguards")} ${b.guards}`:""}${SEP()}${esc(purposeName(b.purpose))}</div>
    <div class="meta">${esc(b.pickup)}${b.destination?" → "+esc(b.destination):""}</div>
    ${b.ot_status==="owed"?`<p class="note" style="color:var(--warn)">${L("保镖加班费待付：","Bodyguard overtime to pay: ")}<b>${money((+b.ot_amount||0)+(+b.ot_sst||0))}</b> (${L("加班","overtime")} ${+b.ot_hours} ${L("小时","h")}, ${L("含","incl.")} SST). ${L("请转账到同一个户口，然后把收据发给客服。","Please transfer to the same account and send the receipt to customer service.")}</p>`:b.ot_status==="paid"?`<p class="note">${L("保镖加班费已收：","Bodyguard overtime paid: ")}${money((+b.ot_amount||0)+(+b.ot_sst||0))} (${L("加班","overtime")} ${+b.ot_hours} ${L("小时","h")})</p>`:""}
    ${(()=>{ const l=(myRc||[]).filter(r=>r.ref===b.ref); if(!l.length) return ""; rcPick["my"+i]=l; return `<div class="acts">${rcButtons(l,"my"+i)}</div>`; })()}
@@ -503,7 +531,7 @@ function myCard(b,i){ const s=Date.parse(b.start_at), e=Date.parse(b.end_at);
 function memberPanel(){
   if(myList===null){ loadMy(); return `<div class="loading">${L("载入中…","Loading…")}</div>`; }
   const p=cust.profile;
-  return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${L("您好，","Hi, ")}${esc(p.name)}</h2><button class="btn ghost sm" data-act="custout">${L("登出","Sign out")}</button></div>
+  return `<div class="card flat"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${L("您好，","Hi, ")}${esc(p.name)}</h2><button class="btn ghost sm" data-act="custout">${L("登出","Sign out")}</button></div>
    <label class="chk"><input id="mkchk" type="checkbox" ${p.marketing_ok?"checked":""}><span>${L("通过 WhatsApp 或电邮收到 M14 Force 的优惠消息","Get M14 Force promotions by WhatsApp or email")}</span></label>
    <h3>${L("我的所有预订","All my bookings")}</h3>${myList.length?myList.map(myCard).join(""):`<p class="note">${L("还没有预订。","No bookings yet.")}</p>`}</div>`;
 }
@@ -952,6 +980,7 @@ document.addEventListener("click", async ev=>{
   if(t.id==="langbtn"){ lang=lang==="zh"?"en":"zh"; try{localStorage.setItem("m14b_lang",lang)}catch(e){} document.documentElement.lang=lang; return render(); }
   if(!t.dataset.act){ if(t.dataset.v==="mine"){ custMode="login"; custMsg=""; } return go(t.dataset.v); }
   const a=t.dataset.act, v=t.dataset.v;
+  if(a==="pic"){ ev.preventDefault(); const el=t.parentElement.querySelector(".pics"); if(el){ const w=el.clientWidth, i=Math.round(el.scrollLeft/w), n=+el.dataset.n; el.scrollTo({left:((i+Number(v)+n)%n)*w}); } return; }
   switch(a){
     case "svc": { const car=v==="car"?!F.wantCar:F.wantCar, guard=v==="guard"?!F.wantGuard:F.wantGuard;
       if(!car&&!guard) return; F.wantCar=car; F.wantGuard=guard; F.service=car?"car":"guard";
