@@ -231,7 +231,7 @@ function card(p){
   return `<article class="pl-card"><img loading="lazy" decoding="async" width="480" height="320" src="${src(p,480,320)}" alt="${esc(L(p.zh,p.en))}"><div class="pl-in">
 <div class="pl-meta"><b>${L(...KINDS[p.t])}</b>${L("，",", ")}${esc(where(p))}</div>
 <h3>${esc(L(p.zh,p.en))}${lang==="zh"&&p.zh.indexOf(p.en)<0?`<small lang="en">${esc(p.en)}</small>`:""}</h3>
-<p>${esc(L(p.dz,p.de))}</p>${n&&today<n[0]?`<p class="pl-way">${esc(L(n[1],n[2]))}</p>`:""}${way?`<p class="pl-way">${way}</p>`:""}${p.x.includes("d")?`<p class="pl-dish">${L("照片是这道菜，不是店里拍的。","The photo shows the dish, not this shop.")}</p>`:""}</div></article>`;
+<p>${esc(L(p.dz,p.de))}</p>${n&&today<n[0]?`<p class="pl-way">${esc(L(n[1],n[2]))}</p>`:""}${way?`<p class="pl-way">${way}</p>`:""}${p.x.includes("d")?`<p class="pl-dish">${L("照片是这类菜式，不是在这家店拍的。","The photo shows this kind of food, not this shop.")}</p>`:""}</div></article>`;
 }
 function draw(){
   const el=root(), all=list(), count=(s,k)=>PLACES.filter(p=>(s==="all"||p.s===s)&&(k==="all"||p.t===k)).length;
