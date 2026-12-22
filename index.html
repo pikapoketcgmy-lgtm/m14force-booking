@@ -127,7 +127,7 @@ footer{color:var(--mute);font-size:13px;padding:30px 0 40px;border-top:1px solid
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{background:var(--card2);border:1.5px solid var(--line);border-radius:99px;padding:9px 14px;cursor:pointer;font-size:14px;min-height:40px}
 .chips button.sel{border-color:var(--gold);background:var(--sel-bg);color:var(--gold2)}
-.places{margin-top:16px}.places .pl-h{font-size:14px;font-weight:500}.places .note{margin:4px 0 0}.places #plnote{color:var(--gold2);margin-top:10px}.places #plnote:empty{display:none}
+.places{grid-column:1/-1;margin:4px 0 8px}.places .pl-h{font-size:14px;font-weight:500}.places .note{margin:4px 0 0}.places #plnote{color:var(--gold2);margin-top:10px}.places #plnote:empty{display:none}
 .ptabs{display:flex;flex-wrap:wrap;gap:0 18px;margin:8px 0 12px;border-bottom:1px solid var(--line)}
 .ptabs button{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--mute);padding:10px 0;font-size:14px;min-height:44px;cursor:pointer}
 .ptabs button:hover{color:var(--ink)}.ptabs button.on{color:var(--ink);border-color:var(--gold)}.ptabs b{color:var(--gold2);font-weight:700}
@@ -428,10 +428,10 @@ function stepDetails(){
    <div class="grid g2">
     <div><label class="f">${F.service==="car"?L("接载地点","Pickup location"):L("服务地点","Service location")}</label><input id="pickup" maxlength="300" value="${esc(F.pickup)}" placeholder="${L("例如：KLIA 1、酒店名称、地址","e.g. KLIA 1, hotel, address")}"></div>
     <div><label class="f">${F.service==="car"?L("目的地","Destination"):L("行程 / 目的地（可选）","Route / destination (optional)")}</label><input id="dest" maxlength="300" value="${esc(F.dest)}" placeholder="${L("可以打地址，或点下面的景点","Type an address, or tap a place below")}"></div>
+    ${placePicker()}
     ${F.service==="car"?`<div><label class="f">${L("乘客人数","Passengers")}</label><input id="pax" type="number" min="1" max="7" value="${F.pax}"></div>`:""}
     <div><label class="f">${L("其他备注（可选）","Other notes (optional)")}</label><textarea id="notes" maxlength="1000">${esc(F.notes)}</textarea></div>
    </div>
-   ${placePicker()}
    <div class="err" id="err"></div>
    <div class="actions"><button class="btn ghost" data-act="to1">${L("上一步","Back")}</button><button class="btn" data-act="to3">${L("下一步","Next")}</button></div></div>`;
 }
