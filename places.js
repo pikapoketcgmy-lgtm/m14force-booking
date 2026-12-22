@@ -151,7 +151,7 @@ const CSS=`
 .pl-note{border-left:3px solid var(--gold);padding:4px 0 4px 12px;margin:0 0 14px;font-size:14px}
 .pl-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .pl-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
-.pl-card img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;background:var(--bg2)}
+.pl-card img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;background:var(--bg2)}
 .pl-in{padding:12px 14px 14px}
 .pl-meta{font-size:13px;color:var(--mute)}.pl-meta b{color:var(--gold2);font-weight:500}
 .pl-card h3{font-size:17px;line-height:1.3;margin:3px 0 0;color:var(--ink);font-weight:700}
