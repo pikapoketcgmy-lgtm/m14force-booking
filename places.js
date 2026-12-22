@@ -222,7 +222,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const root=()=>document.getElementById("places");
 /* x flags: r = photo file is in this repo (places/), d = photo shows the dish and not the shop */
 const src=(p,w,h)=>p.x.includes("r")?`places/${p.i}.webp`:`${IMG}c_fill,g_${/n/.test(p.x)?"north":"auto"},w_${w},h_${h},f_auto,q_auto/m14force/places/${p.i}`;
-const ORDER=TOP.map(k=>PLACES.find(p=>p.k===k)).concat(PLACES.filter(p=>!TOP.includes(p.k)));
+const ORDER=TOP.map(k=>PLACES.find(p=>p.k===k)).concat(PLACES.filter(p=>!TOP.includes(p.k)).sort((a,b)=>Object.keys(STATES).indexOf(a.s)-Object.keys(STATES).indexOf(b.s)));
 const list=()=>(state==="all"?ORDER:PLACES.filter(p=>p.s===state)).filter(p=>kind==="all"||p.t===kind);
 function where(p){ const z=STATES[p.s][0].replace(/（.*/,""), e=STATES[p.s][1].replace(/ and .*/,""); return L(p.az.startsWith(z)?p.az:z+" "+p.az, p.ae.startsWith(e)||p.ae.endsWith(e)?p.ae:p.ae+", "+e); }
 function card(p){
