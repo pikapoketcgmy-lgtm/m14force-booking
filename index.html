@@ -127,10 +127,6 @@ footer{color:var(--mute);font-size:13px;padding:30px 0 40px;border-top:1px solid
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{background:var(--card2);border:1.5px solid var(--line);border-radius:99px;padding:9px 14px;cursor:pointer;font-size:14px;min-height:40px}
 .chips button.sel{border-color:var(--gold);background:var(--sel-bg);color:var(--gold2)}
-.places{grid-column:1/-1;margin:4px 0 8px}.places .pl-h{font-size:14px;font-weight:500}.places .note{margin:4px 0 0}.places #plnote{color:var(--gold2);margin-top:10px}.places #plnote:empty{display:none}
-.ptabs{display:flex;flex-wrap:wrap;gap:0 18px;margin:8px 0 12px;border-bottom:1px solid var(--line)}
-.ptabs button{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--mute);padding:10px 0;font-size:14px;min-height:44px;cursor:pointer}
-.ptabs button:hover{color:var(--ink)}.ptabs button.on{color:var(--ink);border-color:var(--gold)}.ptabs b{color:var(--gold2);font-weight:700}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .thumbs div{position:relative;width:96px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
 .thumbs img{width:100%;height:100%;object-fit:cover}
@@ -155,6 +151,7 @@ footer{color:var(--mute);font-size:13px;padding:30px 0 40px;border-top:1px solid
   </nav>
 </div></header>
 <main id="app"><div class="loading">Loading…</div></main>
+<section id="places" hidden></section>
 <div id="modal"></div>
 <footer><div class="wrap" id="foot"></div></footer>
 
@@ -265,6 +262,8 @@ async function loadPublic(){
 /* ===== Router ===== */
 function go(v){ view=v; render(); window.scrollTo(0,0); }
 function render(){
+  /* Places to visit (places.js): browse only, shown under booking step 1, never touches the booking */
+  window.m14PlacesState=[!!S&&view==="book"&&step===1, lang]; if(window.m14Places) window.m14Places(...window.m14PlacesState);
   $("banner").style.display = "none";
   document.querySelectorAll("nav button[data-v]").forEach(b=>{ b.classList.toggle("on",b.dataset.v===view); if(b.dataset.v==="admin") b.style.display=staffMode?"":"none"; b.textContent={book:L("预订","Book"),mine:L("我的预订","My booking"),admin:L("管理","Admin")}[b.dataset.v]; });
   $("langbtn").textContent = lang==="zh"?"EN":"中文";
@@ -320,79 +319,6 @@ function guardPlans(){
      :pl==="night"?L(`过夜算 2 天，每位保镖：第1天过夜 ${money(gNight(F.area))}，第2天回程 ${money(gRet(F.area))}。头 24 小时加回程 ${S.guard_shift_hours} 小时包在里面，`,`Overnight counts as 2 days, per bodyguard: night ${money(gNight(F.area))}, return day ${money(gRet(F.area))}. That covers the first 24 hours plus ${S.guard_shift_hours} hours on the return day. `)+otl
      :L(`每位保镖每天 ${money(gDay(F.area))}，包 ${S.guard_shift_hours} 小时。`,`${money(gDay(F.area))} per bodyguard per day, for up to ${S.guard_shift_hours} hours. `)+otl}</p>`;
 }
-/* ===== Places customers can pick (checked Dec 22 2026). area: kv = Klang Valley, out = outstation, same meaning as the booking's area ===== */
-const PLACES = [
-  {k:"kl", n:["吉隆坡","Kuala Lumpur"], area:"kv", items:[
-    ["国油双峰塔（双子塔）","Petronas Twin Towers"],["吉隆坡塔","KL Tower"],["默迪卡118","Merdeka 118"],["城中城水族馆","Aquaria KLCC"],["独立广场","Dataran Merdeka"],
-    ["茨厂街","Petaling Street"],["中央艺术坊","Central Market"],["武吉免登","Bukit Bintang"],["阿罗街","Jalan Alor"],["天后宫","Thean Hou Temple"]]},
-  {k:"sel", n:["雪兰莪、布城","Selangor & Putrajaya"], area:"kv", items:[
-    ["黑风洞","Batu Caves"],["双威水上乐园","Sunway Lagoon"],["国家动物园","Zoo Negara"],["蓝色清真寺","Blue Mosque Shah Alam"],["粉红清真寺","Putra Mosque Putrajaya"],
-    ["天空之镜","Sky Mirror Kuala Selangor","out"],["萤火虫公园","Kampung Kuantan Fireflies Park","out"],["适耕庄","Sekinchan","out"]]},
-  {k:"phg", n:["云顶、彭亨","Genting & Pahang"], area:"out", items:[
-    ["云顶高原","Genting Highlands"],["云顶天城世界","Genting SkyWorlds"],["清水岩庙","Chin Swee Caves Temple"],["云顶名牌折扣购物中心","Genting Highlands Premium Outlets"],
-    ["武吉丁宜法国村","Colmar Tropicale"],["金马仑高原","Cameron Highlands"],["BOH 茶园","BOH Tea Centre Sungei Palas"]]},
-  {k:"mlk", n:["马六甲、波德申","Melaka & Port Dickson"], area:"out", items:[
-    ["荷兰红屋广场","Dutch Square Melaka"],["鸡场街","Jonker Street"],["圣地亚哥城门","A Famosa"],["马六甲海峡清真寺","Melaka Straits Mosque"],["波德申海边","Port Dickson"]]},
-  {k:"prk", n:["怡保、霹雳","Ipoh & Perak"], area:"out", items:[
-    ["怡保旧街场","Ipoh Old Town"],["二奶巷","Concubine Lane"],["三宝洞","Sam Poh Tong"],["双威迷失乐园","Lost World of Tambun"],["凯利古堡","Kellie's Castle"],["太平湖滨公园","Taiping Lake Gardens"]]},
-  {k:"png", n:["槟城","Penang"], area:"out", items:[
-    ["乔治市","George Town"],["姓氏桥","Clan Jetties"],["极乐寺","Kek Lok Si Temple"],["升旗山","Penang Hill"],["峇都丁宜","Batu Ferringhi"]]},
-  {k:"jhr", n:["柔佛","Johor"], area:"out", items:[
-    ["乐高乐园","LEGOLAND Malaysia"],["柔佛名牌城","Johor Premium Outlets"],["迪沙鲁海岸","Desaru Coast"]]}
-];
-const PLACE = {}; PLACES.forEach(r=>r.items.forEach(([zh,en,area],i)=>{ PLACE[r.k+i]={zh,en,area:area||r.area}; }));
-// What goes into the destination box. Chinese bookings carry the English name too, so every driver can read it.
-const placeText = p => L(p.zh+" "+p.en, p.en);
-// Where a picked place sits in the typed destination, as one whole item between separators (either language).
-function placeAt(text,p){
-  for(const s of [p.zh+" "+p.en, p.en]) for(let i=text.indexOf(s); i>=0; i=text.indexOf(s,i+1)){
-    const before=text.slice(0,i), after=text.slice(i+s.length);
-    if(/(^|[、,，;；\n])\s*$/.test(before) && /^\s*($|[、,，;；\n])/.test(after)) return [i,i+s.length];
-  }
-  return null;
-}
-const placesIn = text => Object.values(PLACE).filter(p=>placeAt(text||"",p));
-function togglePlace(id){
-  const p=PLACE[id]; if(!p) return; let d=F.dest||""; const at=placeAt(d,p); F.placeMsg="";
-  if(at){
-    const before=d.slice(0,at[0]).replace(/[、,，;；\s]+$/,""), after=d.slice(at[1]).replace(/^[、,，;；\s]+/,"");
-    d=before&&after?before+L("、",", ")+after:before||after;
-  } else {
-    const head=d.replace(/[、,，;；\s]+$/,""), next=head?head+L("、",", ")+placeText(p):placeText(p);
-    if(next.length>300){ F.placeMsg=L("目的地最多 300 个字，放不下了。其他地方可以写在备注。","The destination holds 300 characters and is full. Add other places in the notes."); return; }
-    d=next;
-  }
-  F.dest=d; syncArea();
-}
-// A place outside the Klang Valley needs the outstation option. Only undo it if this did it, never a choice the customer made.
-function syncArea(){
-  const out=placesIn(F.dest).some(p=>p.area==="out");
-  if(out&&F.area!=="out"){ F.area="out"; F.areaAuto=true; }
-  else if(!out&&F.areaAuto){ F.area="kv"; F.areaAuto=false; }
-}
-function placeNote(){
-  const out=placesIn(F.dest).filter(p=>p.area==="out"); if(F.placeMsg) return F.placeMsg; if(!out.length) return "";
-  const names=out.map(p=>L(p.zh,p.en)).join(L("、",", "));
-  return F.area==="out"?(F.areaAuto?L(`${names}不在吉隆坡区，上面的地区已改成“出外坡”。`,`${names}: outside the Klang Valley, so the area above is now set to Outstation.`):"")
-    :L(`${names}不在吉隆坡区，请把上面的地区改成“出外坡”。`,`${names}: outside the Klang Valley. Please change the area above to Outstation.`);
-}
-function placePicker(){
-  const r=PLACES.find(x=>x.k===F.placeTab)||PLACES[0], picked=new Set(placesIn(F.dest)), note=placeNote();
-  return `<div class="places"><div class="pl-h">${L("热门景点","Popular places")}</div>
-   <p class="note">${L("点一下就加进目的地，再点一下就拿掉，可以选几个。价格是包车和保镖的费用，不含景点门票。","Tap to add a place to the destination, tap again to remove it. You can pick several. Prices cover the car and bodyguards, not entry tickets.")}</p>
-   <div class="ptabs" role="group" aria-label="${L("地区","Region")}">${PLACES.map(x=>{ const n=x.items.filter((_,i)=>picked.has(PLACE[x.k+i])).length; return `<button type="button" class="${x===r?"on":""}" aria-pressed="${x===r}" data-act="placetab" data-v="${x.k}">${L(x.n[0],x.n[1])}${n?` <b>${n}</b>`:""}</button>`; }).join("")}</div>
-   <div class="chips">${r.items.map((_,i)=>{ const p=PLACE[r.k+i], on=picked.has(p); return `<button type="button" class="${on?"sel":""}" aria-pressed="${on}" data-act="place" data-v="${r.k+i}">${esc(L(p.zh,p.en))}</button>`; }).join("")}</div>
-   <p class="note" id="plnote" role="status">${esc(note)}</p></div>`;
-}
-// Typing in the destination box keeps the chips, note and area in step. The page is only redrawn when the area changes, so a tap elsewhere is never lost.
-document.addEventListener("input", ev=>{
-  const t=ev.target; if(t.id!=="dest"||ev.isComposing) return;
-  F.dest=t.value; F.placeMsg=""; const a=F.area; syncArea();
-  if(F.area!==a){ const pos=t.selectionStart; readDetails(); render(); const d=$("dest"); d.focus(); d.setSelectionRange(pos,pos); return; }
-  const picked=new Set(placesIn(F.dest));
-  document.querySelectorAll('[data-act="place"]').forEach(b=>{ const on=picked.has(PLACE[b.dataset.v]); b.classList.toggle("sel",on); b.setAttribute("aria-pressed",on); });
-  $("plnote").textContent=placeNote();
-});
 function stepDetails(){
   const s=ms(F.date,F.time), e=s+F.hours*3600000;
   refreshAvail();
@@ -427,8 +353,7 @@ function stepDetails(){
    <h3>${L("地点","Location")}</h3>
    <div class="grid g2">
     <div><label class="f">${F.service==="car"?L("接载地点","Pickup location"):L("服务地点","Service location")}</label><input id="pickup" maxlength="300" value="${esc(F.pickup)}" placeholder="${L("例如：KLIA 1、酒店名称、地址","e.g. KLIA 1, hotel, address")}"></div>
-    <div><label class="f">${F.service==="car"?L("目的地","Destination"):L("行程 / 目的地（可选）","Route / destination (optional)")}</label><input id="dest" maxlength="300" value="${esc(F.dest)}" placeholder="${L("可以打地址，或点下面的景点","Type an address, or tap a place below")}"></div>
-    ${placePicker()}
+    <div><label class="f">${F.service==="car"?L("目的地","Destination"):L("行程 / 目的地（可选）","Route / destination (optional)")}</label><input id="dest" maxlength="300" value="${esc(F.dest)}"></div>
     ${F.service==="car"?`<div><label class="f">${L("乘客人数","Passengers")}</label><input id="pax" type="number" min="1" max="7" value="${F.pax}"></div>`:""}
     <div><label class="f">${L("其他备注（可选）","Other notes (optional)")}</label><textarea id="notes" maxlength="1000">${esc(F.notes)}</textarea></div>
    </div>
@@ -1073,9 +998,7 @@ document.addEventListener("click", async ev=>{
     case "model": readDetails(); F.model=v; return render();
     case "purpose": readDetails(); F.purpose=v; return render();
     case "plan": readDetails(); F.plan=v; if(v==="night"){ F.days=2; F.hours=48; } else if(v==="day") F.hours=F.days*24; else F.hours=Math.max(minH(),Math.min(F.hours,12)); return render();
-    case "area": readDetails(); F.area=v; F.areaAuto=false; return render();
-    case "place": readDetails(); togglePlace(v); return render();
-    case "placetab": readDetails(); F.placeTab=v; F.placeMsg=""; return render();
+    case "area": readDetails(); F.area=v; return render();
     case "d-": readDetails(); F.days=Math.max(1,F.days-1); F.hours=F.days*24; return render();
     case "d+": readDetails(); F.days=Math.min(7,F.days+1); F.hours=F.days*24; return render();
     case "h-": readDetails(); F.hours=Math.max(minH(),F.hours-1); return render();
@@ -1224,5 +1147,6 @@ render();
 loadPublic().then(()=>{ F=freshForm(); render(); }).catch(e=>{ $("app").innerHTML=`<div class="wrap loading">${esc(errText(e))}</div>`; });
 }
 </script>
+<script src="places.js?v=1" defer></script>
 </body>
 </html>
