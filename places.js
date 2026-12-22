@@ -41,7 +41,7 @@ const PLACES=[{"k":"petronas","i":"petronas","s":"kl","t":"s","x":"","zh":"国�
 {"k":"putra","i":"putra","s":"put","t":"s","x":"","zh":"布城粉红清真寺","en":"Putra Mosque","az":"布城湖边","ae":"Putrajaya Lake","dz":"1999 年完工，粉红色圆顶和玫瑰色花岗岩，就在湖边。请穿着端庄。","de":"Finished in 1999, with a pink dome and rose granite, right beside the lake. Please dress modestly."},
 {"k":"ioi","i":"ioi","s":"put","t":"m","x":"","zh":"IOI City Mall 商场","en":"IOI City Mall","az":"布城","ae":"Putrajaya","dz":"2014 年开张，2022 年扩建后是马来西亚最大的商场。","de":"Opened in 2014 and extended in 2022, now the largest mall in Malaysia."},
 {"k":"pd","i":"pd","s":"ns","t":"s","x":"","zh":"波德申海边","en":"Port Dickson","az":"波德申","ae":"Port Dickson","dz":"离吉隆坡最近的海边度假区之一，直落甘望是最大的沙滩。","de":"One of the closest beach getaways from KL. Teluk Kemang is its largest beach."},
-{"k":"rachado","i":"rachado","s":"ns","t":"c","x":"","zh":"丹绒端灯塔","en":"Cape Rachado Lighthouse","az":"波德申旁（属马六甲）","ae":"Beside Port Dickson (Melaka land)","dz":"森林保护区里的老灯塔，面向马六甲海峡，要走一段山路。","de":"An old lighthouse in a forest reserve facing the Strait of Malacca. There is a walk uphill."},
+{"k":"rachado","i":"rachado","s":"mel","t":"c","x":"","zh":"丹绒端灯塔","en":"Cape Rachado Lighthouse","az":"波德申旁边","ae":"beside Port Dickson","dz":"森林保护区里的老灯塔，面向马六甲海峡，要走一段山路。","de":"An old lighthouse in a forest reserve facing the Strait of Malacca. There is a walk uphill."},
 {"k":"serembanlake","i":"serembanlake","s":"ns","t":"s","x":"","zh":"芙蓉湖滨公园","en":"Seremban Lake Gardens","az":"芙蓉","ae":"Seremban","dz":"市区里的湖边公园，有两个湖、跑步道和儿童游乐场。","de":"A park in town with two lakes, a jogging path and a playground."},
 {"k":"serimenanti","i":"serimenanti2","s":"ns","t":"s","x":"","zh":"神安池旧王宫","en":"Old Palace, Seri Menanti","az":"神安池","ae":"Seri Menanti","dz":"1908 年建成的木造王宫，全座没有用一根铁钉。近年修复过，去之前请先确认开放。","de":"A timber palace finished in 1908 without a single metal nail. Recently restored, so check it is open before you go."},
 {"k":"dutch","i":"dutch","s":"mel","t":"s","x":"","zh":"荷兰红屋广场","en":"Dutch Square","az":"马六甲市区","ae":"Melaka city","dz":"红色的荷兰时期建筑和教堂，是马六甲的地标。","de":"Red Dutch-era buildings and a church, the landmark of Melaka."},
@@ -214,7 +214,8 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest&&ev.target.clo
 document.addEventListener("change",ev=>{ if(ev.target.id==="plState"){ state=ev.target.value; shown=PAGE; draw(); document.getElementById("plState").focus({preventScroll:true}); } });
 document.addEventListener("toggle",ev=>{ if(ev.target.classList&&ev.target.classList.contains("pl-cr")&&ev.target.open) credits(ev.target.querySelector("ul")); },true);
 /* render() on the page calls this: show only on the home page (booking step 1). */
-window.m14Places=(show,lg)=>{ const el=root(); if(!el) return; lang=lg==="en"?"en":"zh"; if(show&&drawn!==lang) draw(); el.hidden=!show; };
+window.m14Places=(show,lg)=>{ const el=root(); if(!el) return; lang=lg==="en"?"en":"zh"; if(show&&el.hidden&&drawn&&window.scrollY>0) window.scrollTo(0,0); /* back from step 2: land on the booking, not on the places */
+  if(show&&drawn!==lang) draw(); el.hidden=!show; };
 const st=document.createElement("style"); st.textContent=CSS; document.head.appendChild(st);
 if(window.m14PlacesState) window.m14Places(...window.m14PlacesState);
 })();
