@@ -180,11 +180,12 @@ const root=()=>document.getElementById("places");
 const src=(p,w,h)=>`${IMG}c_fill,g_${p.x.includes("n")?"north":"auto"},w_${w},h_${h},f_auto,q_auto/m14force/places/${p.i}`;
 const ORDER=TOP.map(k=>PLACES.find(p=>p.k===k)).concat(PLACES.filter(p=>!TOP.includes(p.k)));
 const list=()=>(state==="all"?ORDER:PLACES.filter(p=>p.s===state)).filter(p=>kind==="all"||p.t===kind);
+function where(p){ const z=STATES[p.s][0].replace(/（.*/,""), e=STATES[p.s][1].replace(/ and .*/,""); return L(p.az.startsWith(z)?p.az:z+" "+p.az, p.ae.startsWith(e)||p.ae.endsWith(e)?p.ae:p.ae+", "+e); }
 function card(p){
   const n=NOTICE[p.k], today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kuala_Lumpur"}).format(new Date());
   const way=EAST.includes(p.s)?L("在东马，要搭飞机过去","In East Malaysia, by flight"):p.x.includes("b")?L("在海岛，要搭船或飞机","On an island, by boat or flight"):"";
   return `<article class="pl-card"><img loading="lazy" decoding="async" width="480" height="320" src="${src(p,480,320)}" alt="${esc(L(p.zh,p.en))}"><div class="pl-in">
-<div class="pl-meta"><b>${L(...KINDS[p.t])}</b>${L("，",", ")}${esc(L(STATES[p.s][0].replace(/（.*/,"")+" "+p.az, p.ae+", "+STATES[p.s][1].replace(/ and .*/,"")))}</div>
+<div class="pl-meta"><b>${L(...KINDS[p.t])}</b>${L("，",", ")}${esc(where(p))}</div>
 <h3>${esc(L(p.zh,p.en))}${lang==="zh"&&p.zh.indexOf(p.en)<0?`<small lang="en">${esc(p.en)}</small>`:""}</h3>
 <p>${esc(L(p.dz,p.de))}</p>${n&&today<n[0]?`<p class="pl-way">${esc(L(n[1],n[2]))}</p>`:""}${way?`<p class="pl-way">${way}</p>`:""}</div></article>`;
 }
